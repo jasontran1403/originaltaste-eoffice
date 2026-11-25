@@ -166,7 +166,7 @@ export default function PosOrdersTab({ pageState, showToast }) {
             <p className="text-sm mt-1 text-gray-300">Thử chọn cửa hàng hoặc khoảng thời gian khác</p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-gray-50 border-b border-gray-200">

@@ -180,7 +180,7 @@ export default function GrabCookieModal({
 }
 
 // Countdown: ms → "Xd Xh Xm Xs" (bỏ phần 0 ở đầu).
-function fmtRemain(ms) {
+export function fmtRemain(ms) {
   if (ms == null || ms <= 0) return '0s'
   const s = Math.floor(ms / 1000)
   const d = Math.floor(s / 86400)

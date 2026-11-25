@@ -50,6 +50,7 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
   const [issuedResult, setIssuedResult] = useState(null)
   const [error, setError]               = useState(null)
   const [loading, setLoading]           = useState(false)
+  const [includeVariantNote, setIncludeVariantNote] = useState(true)
   const pdfBlobUrl = useRef(null)
 
   useEffect(() => () => {
@@ -67,7 +68,7 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
 
   const buildBody = () => {
     const base = hasInvoiceInfo ? { ...bizInfo } : {}
-    return { ...base, businessLocationId: selectedId }
+    return { ...base, businessLocationId: selectedId, includeVariantNote }
   }
 
   // ── Tạo nháp ───────────────────────────────────────────────────
@@ -221,6 +222,44 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
                       ⚠️ {storeErr}
                     </div>
                   )}
+
+                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                      Ghi chú lựa chọn trên tên món
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-700">
+                        <input
+                          type="radio"
+                          name="variantNote"
+                          checked={includeVariantNote}
+                          onChange={() => setIncludeVariantNote(true)}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <b>Có hiển thị ghi chú</b>
+                          <span className="block text-xs text-gray-500">
+                            Món có lựa chọn sẽ kèm các lựa chọn trong ngoặc, vd: Combo (Hamburger x1, Sprite x1)
+                          </span>
+                        </span>
+                      </label>
+                      <label className="flex items-start gap-2.5 cursor-pointer text-sm text-gray-700">
+                        <input
+                          type="radio"
+                          name="variantNote"
+                          checked={!includeVariantNote}
+                          onChange={() => setIncludeVariantNote(false)}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <b>Không hiển thị ghi chú</b>
+                          <span className="block text-xs text-gray-500">
+                            Chỉ hiển thị tên món, không kèm lựa chọn
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
 
                   <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">

@@ -1,51 +1,53 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getExternalCredential, setExternalCredential } from '../services/api'
 
-/**
- * Modal set / xem cookie sàn (mặc định GrabFood).
- *
- * - Mở modal → GET status: hiển thị cookie đang set + countdown hạn JWT.
- * - Dán cookie mới → Lưu (PUT) → tự refresh lại status.
- * - Countdown đếm lùi mỗi giây dựa trên tokenExpiresAt (decode từ JWT phía BE).
- *
- * <GrabCookieModal open={bool} platform="GRAB_FOOD" onClose={fn} showToast={fn} />
- */
 export default function GrabCookieModal({
   open,
   platform = 'GRAB_FOOD',
   onClose,
   showToast,
+  onSaved,
 }) {
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [cookie, setCookie] = useState('')
-  const [expiresAt, setExpiresAt] = useState(null) // epoch millis
+  const [expiresAt, setExpiresAt] = useState(null)
   const [hasCookie, setHasCookie] = useState(false)
-  const [nowTick, setNowTick] = useState(Date.now())
-  const tickRef = useRef(null)
+  const [ready, setReady] = useState(false)
+  const [remain, setRemain] = useState(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const r = await getExternalCredential(platform)
-      const d = r.data?.data || {}
-      setCookie(d.cookie || '')
-      setExpiresAt(d.tokenExpiresAt ?? null)
-      setHasCookie(!!d.hasCookie)
-    } catch {
-      showToast?.('Không tải được trạng thái cookie', false)
-    } finally {
-      setLoading(false)
-    }
-  }, [platform, showToast])
+  const loadedKeyRef = useRef(null)
+  const showToastRef = useRef(showToast)
+  showToastRef.current = showToast
 
-  // Khi mở modal: load status + chạy đồng hồ countdown.
   useEffect(() => {
-    if (!open) return
-    load()
-    tickRef.current = setInterval(() => setNowTick(Date.now()), 1000)
-    return () => clearInterval(tickRef.current)
-  }, [open, load])
+    if (!open) { loadedKeyRef.current = null; setReady(false); return }
+    if (loadedKeyRef.current === platform) return
+    loadedKeyRef.current = platform
+    let alive = true
+    getExternalCredential(platform)
+      .then(r => {
+        if (!alive) return
+        const d = r.data?.data || {}
+        setCookie(d.cookie || '')
+        setExpiresAt(d.tokenExpiresAt ?? null)
+        setHasCookie(!!d.hasCookie)
+        setReady(true)
+      })
+      .catch(() => {
+        if (!alive) return
+        setReady(true)
+        showToastRef.current?.('Không tải được trạng thái cookie', false)
+      })
+    return () => { alive = false }
+  }, [open, platform])
+
+  useEffect(() => {
+    if (!open || expiresAt == null) { setRemain(null); return }
+    const update = () => setRemain(expiresAt - Date.now())
+    update()
+    const id = setInterval(update, 1000)
+    return () => clearInterval(id)
+  }, [open, expiresAt])
 
   const save = async () => {
     const value = cookie.trim()
@@ -60,7 +62,7 @@ export default function GrabCookieModal({
       setExpiresAt(d.tokenExpiresAt ?? null)
       setHasCookie(!!d.hasCookie)
       showToast?.('Đã lưu cookie')
-      await load()
+      onSaved?.()
     } catch (e) {
       showToast?.(e?.response?.data?.message || 'Lưu cookie thất bại', false)
     } finally {
@@ -70,7 +72,6 @@ export default function GrabCookieModal({
 
   if (!open) return null
 
-  const remain = expiresAt != null ? expiresAt - nowTick : null
   const expired = remain != null && remain <= 0
 
   return (
@@ -80,7 +81,6 @@ export default function GrabCookieModal({
         className="relative w-full max-w-2xl bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20">
@@ -104,36 +104,35 @@ export default function GrabCookieModal({
           </button>
         </div>
 
-        {/* Body */}
         <div className="p-5 space-y-4">
-          {/* Trạng thái + countdown */}
-          <div className={`rounded-xl px-4 py-3 text-sm flex items-center justify-between
-            ${expired
-              ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300'
-              : hasCookie
-                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-                : 'bg-gray-50 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
-            <span className="font-semibold">
-              {loading
-                ? 'Đang tải...'
-                : !hasCookie
+          {ready ? (
+            <div className={`rounded-xl px-4 py-3 text-sm flex items-center justify-between
+              ${expired
+                ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300'
+                : hasCookie
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                  : 'bg-gray-50 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
+              <span className="font-semibold">
+                {!hasCookie
                   ? 'Chưa có cookie'
                   : expired
                     ? 'Cookie đã hết hạn'
                     : 'Cookie đang hoạt động'}
-            </span>
-            {hasCookie && expiresAt != null && (
-              <span className="tabular-nums">
-                {expired ? 'Hết hạn' : <>Còn <b>{fmtRemain(remain)}</b></>}
-                {' · '}
-                <span className="text-xs opacity-70">
-                  hết hạn {fmtDateTime(expiresAt)}
-                </span>
               </span>
-            )}
-          </div>
+              {hasCookie && expiresAt != null && (
+                <span className="tabular-nums">
+                  {expired ? 'Hết hạn' : <>Còn <b>{fmtRemain(remain)}</b></>}
+                  {' · '}
+                  <span className="text-xs opacity-70">
+                    hết hạn {fmtDateTime(expiresAt)}
+                  </span>
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-xl px-4 py-3 bg-gray-50 dark:bg-gray-800 h-[46px]" />
+          )}
 
-          {/* Ô dán cookie */}
           <div>
             <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
               Chuỗi Cookie
@@ -154,7 +153,6 @@ export default function GrabCookieModal({
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex gap-2 p-4 pt-0">
           <button
             onClick={onClose}
@@ -167,7 +165,7 @@ export default function GrabCookieModal({
           </button>
           <button
             onClick={save}
-            disabled={saving || loading}
+            disabled={saving}
             className="flex-1 h-11 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500
               active:scale-95 transition disabled:opacity-60"
           >
@@ -179,7 +177,6 @@ export default function GrabCookieModal({
   )
 }
 
-// Countdown: ms → "Xd Xh Xm Xs" (bỏ phần 0 ở đầu).
 export function fmtRemain(ms) {
   if (ms == null || ms <= 0) return '0s'
   const s = Math.floor(ms / 1000)

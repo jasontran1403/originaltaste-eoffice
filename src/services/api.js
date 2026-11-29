@@ -171,6 +171,9 @@ export const sendInvoiceToCqt = orderCode => api.post(`/api/pos/einvoice/${order
 export const previewGiftInvoice = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/gift/preview/${orderCode}`, buyerInfo ?? {})
 export const issueGiftInvoice   = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/gift/issue/${orderCode}`,   buyerInfo ?? {})
 export const sendGiftInvoiceToCqt = orderCode => api.post(`/api/pos/einvoice/gift/${orderCode}/send-cqt`, {})
+export const sendInvoiceMail = (orderId, email) =>
+  api.post(`/api/pos/einvoice/orders/${orderId}/send-mail`, { email })
+
 export const getInvoicePdf = async (invoiceNo) => {
   const response = await api.get(`/api/pos/einvoice/${invoiceNo}/pdf`, { responseType: 'blob' })
   const blob = new Blob([response.data], { type: 'application/pdf' })

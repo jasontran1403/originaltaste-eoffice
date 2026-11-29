@@ -12,9 +12,8 @@ function getLinks(role) {
     { to: '/tasks', icon: '📋', label: 'Quản lý Task' },
   ]
   if (role === 'ACCOUNTANT') return [
-    { to: '/',       icon: '📊', label: 'Kế toán',   end: true },
-    { to: '/orders', icon: '📋', label: 'Đơn hàng' },
-    { to: '/sign',   icon: '✍️', label: 'Ký số' },
+    { to: '/',       icon: '📊', label: 'Tài chính', end: true },
+    { to: '/orders', icon: '🧾', label: 'Hóa đơn' },
     { to: '/tasks',  icon: '✅', label: 'Công việc' },
   ]
   // USER, SELLER, POS

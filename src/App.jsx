@@ -7,7 +7,6 @@ import NotFoundPage from './pages/NotFoundPage'
 
 // Accountant pages
 import DashboardPage from './pages/accountant/DashboardPage'
-import ESignPage from './pages/accountant/ESignPage'
 import OrderListPage from './pages/OrderListPage'
 
 // Admin pages
@@ -71,9 +70,6 @@ export default function App() {
           {/* Accountant-only */}
           <Route path="orders" element={
             <Protected allow={['ACCOUNTANT', 'SUPERADMIN']}><OrderListPage /></Protected>
-          } />
-          <Route path="sign" element={
-            <Protected allow={['ACCOUNTANT', 'SUPERADMIN']}><ESignPage /></Protected>
           } />
         </Route>
 

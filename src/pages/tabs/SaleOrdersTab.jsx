@@ -4,8 +4,9 @@ import InvoiceDetailBadge from '../../components/InvoiceDetailBadge'
 import Pagination from '../../components/Pagination'
 import InvoiceModal from '../../components/InvoiceModal'
 import InvoiceInfoModal from '../../components/InvoiceInfoModal'
-import { getSaleInvoiceOrders, getSaleOrderTypes, getInvoicePdf } from '../../services/api'
-import { fmtCurrency, fmtDateTime, todayVN } from '../../utils/format'
+import InvoicePreviewModal from '../../components/InvoicePreviewModal'
+import { getSaleInvoiceOrders, getSaleOrderTypes } from '../../services/api'
+import { fmtCurrency, fmtDateTime, todayVN, labelPayment } from '../../utils/format'
 
 const PAGE_SIZE = 50
 
@@ -20,14 +21,9 @@ const STATUS = {
   FAILED:     { l: 'Thất bại',     cls: 'bg-red-100 text-red-600' },
 }
 
-/** WHOLESALE → Sỉ, RETAIL → Lẻ. BE cũng trả sẵn typeLabel, đây là fallback. */
 const TYPE_LABEL = { WHOLESALE: 'Sỉ', RETAIL: 'Lẻ', SI: 'Sỉ', LE: 'Lẻ' }
 const typeLabel = t => (t ? (TYPE_LABEL[String(t).toUpperCase()] || t) : '')
 
-/**
- * Đơn coi như đã phát hành khi có eInvoiceNo — kể cả eInvoiceStatus bị thiếu
- * (đơn cũ, hoặc lưu kết quả lỗi giữa chừng). Tránh cho phát hành trùng.
- */
 const isIssued = o => o.eInvoiceStatus === 'ISSUED' || !!o.eInvoiceNo
 
 function rowCls(o) {
@@ -36,11 +32,6 @@ function rowCls(o) {
   return ''
 }
 
-/**
- * Tab "Bán sỉ/lẻ" — lấy đơn từ bảng `order` để phát hành hóa đơn điện tử.
- * State (ngày, loại đơn, từ khóa, trang) đồng bộ lên URL:
- *   ?tab=sale&salePage=7&saleType=SI
- */
 export default function SaleOrdersTab({ pageState, showToast }) {
   const { get, getNum, patch } = pageState
   const today = todayVN()
@@ -57,9 +48,9 @@ export default function SaleOrdersTab({ pageState, showToast }) {
   const [loading, setLoading] = useState(false)
   const [modal, setModal] = useState(null)
   const [infoModal, setInfoModal] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // Ô tìm kiếm giữ state riêng để gõ mượt, debounce rồi mới đẩy lên URL
   const [search, setSearch] = useState(q)
   const searchTimer = useRef()
 
@@ -98,10 +89,59 @@ export default function SaleOrdersTab({ pageState, showToast }) {
   }
   useEffect(() => () => clearTimeout(searchTimer.current), [])
 
+  const StatusBadge = ({ o }) => (
+    <span className={`badge text-xs ${STATUS[o.status]?.cls || 'bg-gray-100 text-gray-500'}`}>
+      {STATUS[o.status]?.l || o.status}
+    </span>
+  )
+
+  const InfoCell = ({ o }) => (
+    <div className="flex flex-col items-start gap-1.5">
+      <InvoiceDetailBadge o={o} issued={isIssued(o)} />
+      <button onClick={() => setInfoModal(o)}
+        className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline">
+        {isIssued(o)
+          ? '👁 Xem thông tin / QR'
+          : (o.invoiceSubmitted ? '✏️ Sửa thông tin / QR' : '➕ Nhập thông tin / QR')}
+      </button>
+    </div>
+  )
+
+  const Actions = ({ o }) => (
+    <div className="flex flex-col gap-1.5">
+      {isIssued(o) ? (
+        <button
+          onClick={() => {
+            if (!o.eInvoiceNo) { showToast('❌ Đơn chưa có số hóa đơn', false); return }
+            setPreview({ no: o.eInvoiceNo, title: `Hóa đơn ${o.orderCode}` })
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
+            bg-emerald-600 text-white hover:bg-emerald-500 active:scale-95 transition shadow-sm">
+          <span>📄</span> Xem hóa đơn
+          {o.eInvoiceNo && (
+            <span className="px-1.5 py-0.5 rounded bg-white/20 font-mono tracking-wide">{o.eInvoiceNo}</span>
+          )}
+        </button>
+      ) : (
+        <>
+          <button onClick={() => setModal(o)}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-left">
+            👁 Xem trước HĐ
+          </button>
+          {o.status === 'COMPLETED' && (
+            <button onClick={() => setModal(o)}
+              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-left">
+              🧾 Phát hành HĐ
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* ── Thanh filter ── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 shrink-0">
         <div>
           <h2 className="text-lg font-bold text-gray-900">Đơn bán sỉ / lẻ</h2>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -109,20 +149,19 @@ export default function SaleOrdersTab({ pageState, showToast }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <input
             value={search}
             onChange={handleSearchChange}
             placeholder="🔍 Mã đơn, tên KH, SĐT, MST..."
-            className="px-3 py-2 w-56 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 transition-colors shadow-sm placeholder:text-gray-400"
+            className="px-3 py-2 w-full sm:w-56 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 transition-colors shadow-sm placeholder:text-gray-400"
           />
 
           {types.length > 0 && (
             <select
               value={type}
               onChange={handleTypeChange}
-              className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:border-blue-400 transition-colors shadow-sm outline-none focus:border-blue-500"
-            >
+              className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:border-blue-400 transition-colors shadow-sm outline-none focus:border-blue-500">
               <option value="">Tất cả loại đơn</option>
               {types.map(t => <option key={t.value} value={t.value}>{t.label || typeLabel(t.value)}</option>)}
             </select>
@@ -135,13 +174,12 @@ export default function SaleOrdersTab({ pageState, showToast }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            Làm mới
+            <span className="hidden sm:inline">Làm mới</span>
           </button>
         </div>
       </div>
 
-      {/* ── Chú thích màu ── */}
-      <div className="flex flex-wrap gap-4 mb-3 text-xs text-gray-500 shrink-0">
+      <div className="hidden sm:flex flex-wrap gap-4 mb-3 text-xs text-gray-500 shrink-0">
         {[
           { cls: 'bg-emerald-100 border-emerald-300', lbl: 'Đã xuất hóa đơn' },
           { cls: 'bg-orange-100 border-orange-300',   lbl: 'Có MST — xuất HĐ công ty' },
@@ -154,7 +192,6 @@ export default function SaleOrdersTab({ pageState, showToast }) {
         ))}
       </div>
 
-      {/* ── Bảng — flex-1 fill, scroll bên trong ── */}
       <div className="card flex-1 min-h-0 flex flex-col overflow-hidden">
         {loading ? (
           <div className="py-20 text-center text-gray-400">
@@ -168,117 +205,107 @@ export default function SaleOrdersTab({ pageState, showToast }) {
             <p className="text-sm mt-1 text-gray-300">Thử đổi bộ lọc hoặc khoảng thời gian</p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50 border-b border-gray-200">
-                  {['Mã đơn / Loại', 'Khách hàng', 'Thông tin HĐ', 'Tiền hàng', 'VAT',
-                    'Thành tiền', 'Thời gian tạo', 'Hành động'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {orders.map(o => (
-                  <tr key={o.id} className={`transition-colors hover:brightness-95 ${rowCls(o)}`}>
-                    <td className="px-4 py-3 min-w-[140px]">
-                      <p className="font-semibold text-gray-900">{o.orderCode}</p>
-                      {o.type && <p className="text-xs text-blue-600 mt-0.5">📦 {o.typeLabel || typeLabel(o.type)}</p>}
-                      <span className={`badge text-xs mt-1 ${STATUS[o.status]?.cls || 'bg-gray-100 text-gray-500'}`}>
-                        {STATUS[o.status]?.l || o.status}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3 min-w-[150px]">
-                      <p className="text-gray-800 font-medium">
-                        {o.customerName || <span className="text-gray-300 italic">Khách lẻ</span>}
-                      </p>
-                      {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
-                      {o.invoiceDetail?.companyName && (
-                        <p className="text-xs text-gray-500 mt-0.5">🏢 {o.invoiceDetail.companyName}</p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col items-start gap-1.5">
-                        <InvoiceDetailBadge o={o} />
-                        <button onClick={() => setInfoModal(o)}
-                          className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline">
-                          {isIssued(o)
-                            ? '👁 Xem thông tin / QR'
-                            : (o.invoiceSubmitted ? '✏️ Sửa thông tin / QR' : '➕ Nhập thông tin / QR')}
-                        </button>
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-medium text-gray-800">{fmtCurrency(o.totalAmount)}</p>
-                      {o.discountAmount > 0 && (
-                        <p className="text-xs text-red-500">
-                          - {fmtCurrency(o.discountAmount)}
-                          {o.discountRate > 0 && ` (${o.discountRate}%)`}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
-                      <p className="text-xs text-gray-400">{o.paymentMethod}</p>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="text-gray-700 text-xs">{fmtDateTime(o.createdAt)}</p>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1.5 min-w-[120px]">
-                        {/* Đã phát hành → chỉ còn xem hóa đơn, không cho xem trước / phát hành lại */}
-                        {isIssued(o) ? (
-                          <>
-                            <button
-                              onClick={async () => {
-                                if (!o.eInvoiceNo) { showToast('❌ Đơn chưa có số hóa đơn', false); return }
-                                try {
-                                  const url = await getInvoicePdf(o.eInvoiceNo)
-                                  window.open(url, '_blank')
-                                } catch { showToast('❌ Không lấy được PDF', false) }
-                              }}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors flex items-center gap-1 text-left">
-                              📄 Xem hóa đơn
-                              {o.eInvoiceNo && <span className="text-emerald-500 font-mono">{o.eInvoiceNo}</span>}
-                            </button>
-                            <button onClick={() => setModal({ ...o, _cqtMode: true })}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors text-left">
-                              📨 Gửi CQT
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button onClick={() => setModal(o)}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-left">
-                              👁 Xem trước HĐ
-                            </button>
-                            {o.status === 'COMPLETED' && (
-                              <button onClick={() => setModal(o)}
-                                className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-left">
-                                🧾 Phát hành HĐ
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </td>
+          <>
+            <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10">
+                  <tr className="bg-gray-50 border-b border-gray-200">
+                    {['Mã đơn / Loại', 'Khách hàng', 'Thông tin HĐ', 'Tiền hàng', 'VAT',
+                      'Thành tiền', 'Thời gian tạo', 'Hành động'].map(h => (
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {orders.map(o => (
+                    <tr key={o.id} className={`transition-colors hover:brightness-95 ${rowCls(o)}`}>
+                      <td className="px-4 py-3 min-w-[140px]">
+                        <p className="font-semibold text-gray-900">{o.orderCode}</p>
+                        {o.type && <p className="text-xs text-blue-600 mt-0.5">📦 {o.typeLabel || typeLabel(o.type)}</p>}
+                        <div className="mt-1"><StatusBadge o={o} /></div>
+                      </td>
+                      <td className="px-4 py-3 min-w-[150px]">
+                        <p className="text-gray-800 font-medium">
+                          {o.customerName || <span className="text-gray-300 italic">Khách lẻ</span>}
+                        </p>
+                        {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                        {o.invoiceDetail?.companyName && (
+                          <p className="text-xs text-gray-500 mt-0.5">🏢 {o.invoiceDetail.companyName}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3"><InfoCell o={o} /></td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="font-medium text-gray-800">{fmtCurrency(o.totalAmount)}</p>
+                        {o.discountAmount > 0 && (
+                          <p className="text-xs text-red-500">
+                            - {fmtCurrency(o.discountAmount)}{o.discountRate > 0 && ` (${o.discountRate}%)`}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
+                        <p className="text-xs text-gray-400">{labelPayment(o.paymentMethod)}</p>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-gray-700 text-xs">{fmtDateTime(o.createdAt)}</p>
+                      </td>
+                      <td className="px-4 py-3 min-w-[130px]"><Actions o={o} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+              {orders.map(o => (
+                <div key={o.id} className={`rounded-xl border border-gray-100 p-3 ${rowCls(o)}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900">{o.orderCode}</p>
+                      {o.type && <p className="text-xs text-blue-600">📦 {o.typeLabel || typeLabel(o.type)}</p>}
+                    </div>
+                    <StatusBadge o={o} />
+                  </div>
+
+                  <p className="text-sm text-gray-800 font-medium mt-1.5">
+                    {o.customerName || <span className="text-gray-300 italic">Khách lẻ</span>}
+                  </p>
+                  {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                  {o.invoiceDetail?.companyName && (
+                    <p className="text-xs text-gray-500">🏢 {o.invoiceDetail.companyName}</p>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2 mt-2 text-center">
+                    <div className="rounded-lg bg-gray-50 py-1.5">
+                      <p className="text-[10px] text-gray-400">Tiền hàng</p>
+                      <p className="text-xs font-semibold text-gray-800">{fmtCurrency(o.totalAmount)}</p>
+                    </div>
+                    <div className="rounded-lg bg-gray-50 py-1.5">
+                      <p className="text-[10px] text-gray-400">VAT</p>
+                      <p className="text-xs font-semibold text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
+                    </div>
+                    <div className="rounded-lg bg-gray-50 py-1.5">
+                      <p className="text-[10px] text-gray-400">Thành tiền</p>
+                      <p className="text-xs font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-2 text-xs text-gray-400">
+                    <span>{labelPayment(o.paymentMethod)}</span>
+                    <span>{fmtDateTime(o.createdAt)}</span>
+                  </div>
+
+                  <div className="mt-2.5 pt-2.5 border-t border-gray-100"><InfoCell o={o} /></div>
+                  <div className="mt-2.5"><Actions o={o} /></div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -296,6 +323,10 @@ export default function SaleOrdersTab({ pageState, showToast }) {
             setRefreshKey(k => k + 1)
           }}
         />
+      )}
+
+      {preview && (
+        <InvoicePreviewModal invoiceNo={preview.no} title={preview.title} onClose={() => setPreview(null)} />
       )}
 
       {modal && (

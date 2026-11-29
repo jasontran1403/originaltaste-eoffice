@@ -4,31 +4,20 @@ import InvoiceDetailBadge from '../../components/InvoiceDetailBadge'
 import Pagination from '../../components/Pagination'
 import InvoiceModal from '../../components/InvoiceModal'
 import PosStoreInvoiceModal from '../../components/PosStoreInvoiceModal'
-import { getInvoiceOrders, getStores, getInvoicePdf } from '../../services/api'
-import { fmtCurrency, fmtDateTime, todayVN } from '../../utils/format'
+import PosOrderDetailModal from '../../components/PosOrderDetailModal'
+import InvoicePreviewModal from '../../components/InvoicePreviewModal'
+import SendInvoiceMail from '../../components/SendInvoiceMail'
+import { getInvoiceOrders, getStores } from '../../services/api'
+import { fmtCurrency, fmtDateTime, todayVN, labelPayment, labelOrderSource, orderSourceBadge } from '../../utils/format'
 
 const PAGE_SIZE = 50
 
-// Danh sách store được phép xem trong tab POS. Tạm thời chỉ mở 2 store:
-//   9 = OT-447HVB (mặc định)
-//   7 = ???
-// Bỏ lựa chọn "Tất cả cửa hàng". Khi muốn mở thêm store, chỉ cần append id vào mảng.
 const POS_ALLOWED_STORE_IDS = [9]
 const POS_DEFAULT_STORE_ID  = '9'
 
-const STATUS = {
-  COMPLETED:   { l: 'Hoàn thành', cls: 'bg-green-100 text-green-700' },
-  CANCELLED:   { l: 'Đã hủy',     cls: 'bg-red-100 text-red-600' },
-  PENDING:     { l: 'Chờ',        cls: 'bg-yellow-100 text-yellow-700' },
-  IN_PROGRESS: { l: 'Xử lý',      cls: 'bg-blue-100 text-blue-700' },
-}
-
-/**
- * Đơn coi như đã phát hành khi có eInvoiceNo — kể cả eInvoiceStatus bị thiếu
- * (đơn cũ, hoặc lưu kết quả lỗi giữa chừng). Tránh cho phát hành trùng.
- */
 const isIssued     = o => o.eInvoiceStatus === 'ISSUED' || !!o.eInvoiceNo
 const isGiftIssued = o => o.giftEInvoiceStatus === 'ISSUED' || !!o.giftEInvoiceNo
+const canMail      = o => isIssued(o) && !!o.invoiceDetail?.taxCode
 
 function rowCls(o) {
   if (isIssued(o)) return 'bg-emerald-50'
@@ -37,47 +26,57 @@ function rowCls(o) {
   return ''
 }
 
-/**
- * Tab POS. Toàn bộ filter (ngày, cửa hàng, trang) nằm trên URL qua pageState
- * nên F5 vẫn giữ nguyên: ?tab=pos&posStore=2&posPage=3
- */
+function buyerLabel(o) {
+  if (o.invoiceSubmitted) {
+    const d = o.invoiceDetail || {}
+    if (d.taxCode) return d.companyName || 'Khách doanh nghiệp'
+    return d.companyName || o.customerName || 'Bán cho người tiêu dùng'
+  }
+  return 'Bán cho người tiêu dùng'
+}
+
+function SourceBadge({ o }) {
+  if (!o.orderSource) return null
+  return (
+    <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold ${orderSourceBadge(o.orderSource)}`}>
+      {labelOrderSource(o.orderSource)}
+    </span>
+  )
+}
+
 export default function PosOrdersTab({ pageState, showToast }) {
   const { get, getNum, patch } = pageState
   const today = todayVN()
 
-  // ── State đọc từ URL ────────────────────────────────────────────
   const fromDate = get('posFrom', today)
   const toDate   = get('posTo', today)
   const page     = getNum('posPage', 0)
-  // storeId: mặc định = 9 (OT-447HVB); không còn tùy chọn "tất cả".
   const storeId  = get('posStore', POS_DEFAULT_STORE_ID)
 
-  // ── State cục bộ ────────────────────────────────────────────────
   const [orders, setOrders] = useState([])
   const [meta, setMeta] = useState({ total: 0, pages: 0 })
   const [stores, setStores] = useState([])
   const [loading, setLoading] = useState(false)
   const [modal, setModal] = useState(null)
-  const [storeModal, setStoreModal] = useState(null)   // ← modal phát hành có mã cửa hàng
+  const [storeModal, setStoreModal] = useState(null)
+  const [detailOrder, setDetailOrder] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // Đảm bảo URL luôn có posStore (nếu user vào không kèm query thì set mặc định)
   useEffect(() => {
     if (!get('posStore', '')) patch({ posStore: POS_DEFAULT_STORE_ID })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // ── Danh sách cửa hàng cho dropdown — chỉ các store được allow ──
   useEffect(() => {
     getStores()
       .then(r => {
         const all = r.data?.data || []
         setStores(all.filter(s => POS_ALLOWED_STORE_IDS.includes(Number(s.id))))
       })
-      .catch(() => setStores([]))   // lỗi dropdown không nên chặn cả trang
+      .catch(() => setStores([]))
   }, [])
 
-  // ── Tải đơn ─────────────────────────────────────────────────────
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -94,19 +93,109 @@ export default function PosOrdersTab({ pageState, showToast }) {
 
   useEffect(() => { load() }, [load])
 
-  // Đổi filter → luôn về trang 0 (gộp trong 1 patch để không ghi đè nhau)
   const handleRangeChange = (f, t) => patch({ posFrom: f, posTo: t, posPage: 0 })
   const handleStoreChange = e => patch({ posStore: e.target.value, posPage: 0 })
 
-  const storeLabel = stores.find(s => String(s.id) === String(storeId))?.name
-                  || `#${storeId}`
+  const storeLabel = stores.find(s => String(s.id) === String(storeId))?.name || `#${storeId}`
+
+  const onIssued = invoiceNo => { showToast(`✅ Phát hành OK — ${invoiceNo}`); setRefreshKey(k => k + 1) }
+
+  const Actions = ({ o }) => (
+    <div className="flex flex-col gap-1.5">
+      {isIssued(o) ? (
+        <>
+          <button
+            onClick={() => {
+              if (!o.eInvoiceNo) { showToast('❌ Đơn chưa có số hóa đơn', false); return }
+              setPreview({ no: o.eInvoiceNo, title: `Hóa đơn ${o.orderCode}` })
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
+              bg-emerald-600 text-white hover:bg-emerald-500 active:scale-95 transition shadow-sm">
+            <span>📄</span> Xem hóa đơn
+            {o.eInvoiceNo && (
+              <span className="px-1.5 py-0.5 rounded bg-white/20 font-mono tracking-wide">{o.eInvoiceNo}</span>
+            )}
+          </button>
+          {o.eInvoiceIssuedDate && (
+            <p className="text-[11px] text-gray-500 px-1">Phát hành lúc: {fmtDateTime(o.eInvoiceIssuedDate)}</p>
+          )}
+          <SendInvoiceMail
+            order={o}
+            canSend={canMail(o)}
+            defaultEmail={o.invoiceDetail?.email || ''}
+            showToast={showToast}
+          />
+        </>
+      ) : (
+        <>
+          <button onClick={() => setModal(o)}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-left">
+            👁 Xem trước HĐ
+          </button>
+          {o.status === 'COMPLETED' && (
+            <button onClick={() => setModal(o)}
+              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-left">
+              🧾 Phát hành HĐ
+            </button>
+          )}
+          {o.status === 'COMPLETED' && (
+            <button onClick={() => setStoreModal(o)}
+              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors text-left"
+              title="Phát hành HĐ, chọn cửa hàng tương ứng (Nghị định 68)">
+              🏪 Chọn cửa hàng
+            </button>
+          )}
+        </>
+      )}
+
+      {o.hasGiftItems && (
+        <div className="mt-1 pt-1.5 border-t border-dashed border-amber-200">
+          {isGiftIssued(o) ? (
+            <>
+              <button
+                onClick={() => {
+                  if (!o.giftEInvoiceNo) { showToast('❌ Chưa có số HĐ tặng', false); return }
+                  setPreview({ no: o.giftEInvoiceNo, title: `HĐ tặng ${o.orderCode}` })
+                }}
+                className="w-full px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors flex items-center gap-1 text-left">
+                🎁 Xem HĐ tặng
+                {o.giftEInvoiceNo && <span className="text-amber-500 font-mono">{o.giftEInvoiceNo}</span>}
+              </button>
+              {o.giftEInvoiceIssuedDate && (
+                <p className="text-[11px] text-gray-500 px-1 mt-0.5">Phát hành lúc: {fmtDateTime(o.giftEInvoiceIssuedDate)}</p>
+              )}
+            </>
+          ) : isIssued(o) ? (
+            <>
+              <button onClick={() => setModal({ ...o, _giftMode: true })}
+                className="w-full px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors text-left">
+                👁 Xem trước HĐ tặng
+              </button>
+              <button onClick={() => setModal({ ...o, _giftMode: true })}
+                className="w-full mt-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors text-left">
+                🎁 Phát hành HĐ tặng
+              </button>
+            </>
+          ) : (
+            <div className="text-[10px] text-amber-600 bg-amber-50 rounded px-2 py-1 leading-tight">
+              🎁 Có hàng tặng — phát hành HĐ chính trước
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+
+  const OrderCodeButton = ({ o }) => (
+    <button onClick={() => setDetailOrder(o)}
+      className="font-semibold text-gray-900 hover:text-blue-600 hover:underline text-left">
+      {o.orderCode}
+    </button>
+  )
 
   return (
-    // Khung tab = flex column fill parent; filter/chú thích/pagination shrink-0,
-    // chỉ card chứa bảng là flex-1 + overflow để scroll trong.
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* ── Thanh filter ── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 shrink-0">
         <div>
           <h2 className="text-lg font-bold text-gray-900">Đơn hàng POS</h2>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -114,12 +203,11 @@ export default function PosOrdersTab({ pageState, showToast }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <select
             value={storeId}
             onChange={handleStoreChange}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:border-blue-400 transition-colors shadow-sm outline-none focus:border-blue-500"
-          >
+            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:border-blue-400 transition-colors shadow-sm outline-none focus:border-blue-500">
             {stores.map(s => (
               <option key={s.id} value={s.id}>🏪 {s.name}</option>
             ))}
@@ -132,13 +220,12 @@ export default function PosOrdersTab({ pageState, showToast }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            Làm mới
+            <span className="hidden sm:inline">Làm mới</span>
           </button>
         </div>
       </div>
 
-      {/* ── Chú thích màu ── */}
-      <div className="flex flex-wrap gap-4 mb-3 text-xs text-gray-500 shrink-0">
+      <div className="hidden sm:flex flex-wrap gap-4 mb-3 text-xs text-gray-500 shrink-0">
         {[
           { cls: 'bg-emerald-100 border-emerald-300', lbl: 'Đã xuất hóa đơn' },
           { cls: 'bg-orange-100 border-orange-300',   lbl: 'Có thông tin xuất HĐ' },
@@ -152,7 +239,6 @@ export default function PosOrdersTab({ pageState, showToast }) {
         ))}
       </div>
 
-      {/* ── Bảng — flex-1 fill phần còn lại, scroll bên trong ── */}
       <div className="card flex-1 min-h-0 flex flex-col overflow-hidden">
         {loading ? (
           <div className="py-20 text-center text-gray-400">
@@ -166,162 +252,113 @@ export default function PosOrdersTab({ pageState, showToast }) {
             <p className="text-sm mt-1 text-gray-300">Thử chọn cửa hàng hoặc khoảng thời gian khác</p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50 border-b border-gray-200">
-                  {['Mã đơn / Cửa hàng', 'Khách hàng', 'Thông tin HĐ', 'Tiền hàng', 'VAT',
-                    'Thành tiền', 'Thời gian tạo', 'Hành động'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {orders.map(o => (
-                  <tr key={o.id} className={`transition-colors hover:brightness-95 ${rowCls(o)}`}>
-                    <td className="px-4 py-3 min-w-[140px]">
-                      <p className="font-semibold text-gray-900">{o.orderCode}</p>
-                      {o.storeName && <p className="text-xs text-blue-600 mt-0.5">🏪 {o.storeName}</p>}
-                      {o.appOrderCode && <p className="text-xs text-gray-400">{o.appOrderCode}</p>}
-                      <div className="flex flex-wrap items-center gap-1 mt-1">
-                        <span className={`badge text-xs ${STATUS[o.status]?.cls || 'bg-gray-100 text-gray-500'}`}>
-                          {STATUS[o.status]?.l || o.status}
-                        </span>
+          <>
+            <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10">
+                  <tr className="bg-gray-50 border-b border-gray-200">
+                    {['Mã đơn', 'Khách hàng', 'Thông tin HĐ', 'Tiền hàng', 'VAT',
+                      'Thành tiền', 'Thời gian đồng bộ', 'Hành động'].map(h => (
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {orders.map(o => (
+                    <tr key={o.id} className={`transition-colors hover:brightness-95 ${rowCls(o)}`}>
+                      <td className="px-4 py-3 min-w-[140px]">
+                        <OrderCodeButton o={o} />
+                        {o.appOrderCode && <p className="text-xs text-gray-400">{o.appOrderCode}</p>}
                         {o.hasGiftItems && (
-                          <span className="badge text-xs bg-amber-100 text-amber-700" title="Đơn có sản phẩm giảm 100% — cần phát hành thêm HĐ tặng">
-                            🎁 Có HĐ tặng
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3 min-w-[130px]">
-                      <p className="text-gray-800 font-medium">
-                        {o.customerName || <span className="text-gray-300 italic">Khách lẻ</span>}
-                      </p>
-                      {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
-                      {o.orderSource && <p className="text-xs text-gray-400 mt-0.5">{o.orderSource}</p>}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <InvoiceDetailBadge o={o} />
-                      {o.invoiceDeadlineExpired && !o.eInvoiceStatus && (
-                        <p className="text-xs text-amber-600 mt-1">⏰ Hết hạn</p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-medium text-gray-800">{fmtCurrency(o.totalAmount)}</p>
-                      {o.discountAmount > 0 && (
-                        <p className="text-xs text-red-500">- {fmtCurrency(o.discountAmount)}</p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
-                      <p className="text-xs text-gray-400">{o.paymentMethod}</p>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="text-gray-700 text-xs">{fmtDateTime(o.createdAt)}</p>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1.5 min-w-[120px]">
-                        {/* ─── HÓA ĐƠN CHÍNH ─── */}
-                        {isIssued(o) ? (
-                          <>
-                            <button
-                              onClick={async () => {
-                                if (!o.eInvoiceNo) { showToast('❌ Đơn chưa có số hóa đơn', false); return }
-                                try {
-                                  const url = await getInvoicePdf(o.eInvoiceNo)
-                                  window.open(url, '_blank')
-                                } catch { showToast('❌ Không lấy được PDF', false) }
-                              }}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors flex items-center gap-1 text-left">
-                              📄 Xem hóa đơn
-                              {o.eInvoiceNo && <span className="text-emerald-500 font-mono">{o.eInvoiceNo}</span>}
-                            </button>
-                            <button onClick={() => setModal({ ...o, _cqtMode: true })}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors text-left">
-                              📨 Gửi CQT
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button onClick={() => setModal(o)}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-left">
-                              👁 Xem trước HĐ
-                            </button>
-                            {o.status === 'COMPLETED' && (
-                              <button onClick={() => setModal(o)}
-                                className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-left">
-                                🧾 Phát hành HĐ
-                              </button>
-                            )}
-                            {o.status === 'COMPLETED' && (
-                              <button onClick={() => setStoreModal(o)}
-                                className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors text-left"
-                                title="Phát hành HĐ, chọn cửa hàng tương ứng (Nghị định 68)">
-                                🏪 Chọn cửa hàng
-                              </button>
-                            )}
-                          </>
-                        )}
-
-                        {/* ─── HÓA ĐƠN TẶNG — chỉ hiện khi đơn có item giảm 100% ─── */}
-                        {o.hasGiftItems && (
-                          <div className="mt-1 pt-1.5 border-t border-dashed border-amber-200">
-                            {isGiftIssued(o) ? (
-                              <>
-                                <button
-                                  onClick={async () => {
-                                    try {
-                                      const url = await getInvoicePdf(o.giftEInvoiceNo)
-                                      window.open(url, '_blank')
-                                    } catch { showToast('❌ Không lấy được PDF HĐ tặng', false) }
-                                  }}
-                                  className="w-full px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors flex items-center gap-1 text-left">
-                                  🎁 Xem HĐ tặng
-                                  {o.giftEInvoiceNo && <span className="text-amber-500 font-mono">{o.giftEInvoiceNo}</span>}
-                                </button>
-                                <button onClick={() => setModal({ ...o, _cqtMode: true, _giftMode: true })}
-                                  className="w-full mt-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors text-left">
-                                  📨 Gửi CQT HĐ tặng
-                                </button>
-                              </>
-                            ) : isIssued(o) ? (
-                              <>
-                                <button onClick={() => setModal({ ...o, _giftMode: true })}
-                                  className="w-full px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors text-left">
-                                  👁 Xem trước HĐ tặng
-                                </button>
-                                <button onClick={() => setModal({ ...o, _giftMode: true })}
-                                  className="w-full mt-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors text-left">
-                                  🎁 Phát hành HĐ tặng
-                                </button>
-                              </>
-                            ) : (
-                              <div className="text-[10px] text-amber-600 bg-amber-50 rounded px-2 py-1 leading-tight">
-                                🎁 Có hàng tặng — phát hành HĐ chính trước
-                              </div>
-                            )}
+                          <div className="mt-1">
+                            <span className="badge text-xs bg-amber-100 text-amber-700" title="Đơn có sản phẩm giảm 100% — cần phát hành thêm HĐ tặng">
+                              🎁 Có HĐ tặng
+                            </span>
                           </div>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      </td>
+                      <td className="px-4 py-3 min-w-[130px]">
+                        <p className="text-gray-800 font-medium">{buyerLabel(o)}</p>
+                        {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                        <div className="mt-1"><SourceBadge o={o} /></div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <InvoiceDetailBadge o={o} issued={isIssued(o)} />
+                        {o.invoiceDeadlineExpired && !o.eInvoiceStatus && (
+                          <p className="text-xs text-amber-600 mt-1">⏰ Hết hạn</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="font-medium text-gray-800">{fmtCurrency(o.totalAmount)}</p>
+                        {o.discountAmount > 0 && (
+                          <p className="text-xs text-red-500">- {fmtCurrency(o.discountAmount)}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
+                        <p className="text-xs text-gray-400">{labelPayment(o.paymentMethod)}</p>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-gray-700 text-xs">{fmtDateTime(o.createdAt)}</p>
+                      </td>
+                      <td className="px-4 py-3 min-w-[160px]">
+                        <Actions o={o} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+              {orders.map(o => (
+                <div key={o.id} className={`rounded-xl border border-gray-100 p-3 ${rowCls(o)}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <OrderCodeButton o={o} />
+                      {o.appOrderCode && <p className="text-xs text-gray-400">{o.appOrderCode}</p>}
+                    </div>
+                    <SourceBadge o={o} />
+                  </div>
+
+                  <p className="text-sm text-gray-800 font-medium mt-1.5">{buyerLabel(o)}</p>
+                  {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+
+                  <div className="grid grid-cols-3 gap-2 mt-2 text-center">
+                    <div className="rounded-lg bg-gray-50 py-1.5">
+                      <p className="text-[10px] text-gray-400">Tiền hàng</p>
+                      <p className="text-xs font-semibold text-gray-800">{fmtCurrency(o.totalAmount)}</p>
+                    </div>
+                    <div className="rounded-lg bg-gray-50 py-1.5">
+                      <p className="text-[10px] text-gray-400">VAT</p>
+                      <p className="text-xs font-semibold text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
+                    </div>
+                    <div className="rounded-lg bg-gray-50 py-1.5">
+                      <p className="text-[10px] text-gray-400">Thành tiền</p>
+                      <p className="text-xs font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <InvoiceDetailBadge o={o} issued={isIssued(o)} />
+                      <span className="text-gray-400">{labelPayment(o.paymentMethod)}</span>
+                    </div>
+                    <span className="text-gray-400">{fmtDateTime(o.createdAt)}</span>
+                  </div>
+
+                  <div className="mt-2.5 pt-2.5 border-t border-gray-100">
+                    <Actions o={o} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -329,38 +366,28 @@ export default function PosOrdersTab({ pageState, showToast }) {
         <Pagination page={page} totalPages={meta.pages} onChange={p => patch({ posPage: p })} />
       </div>
 
+      {detailOrder && (
+        <PosOrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
+      )}
+
+      {preview && (
+        <InvoicePreviewModal invoiceNo={preview.no} title={preview.title} onClose={() => setPreview(null)} />
+      )}
+
       {storeModal && (
         <PosStoreInvoiceModal
           order={storeModal}
           onClose={() => setStoreModal(null)}
-          onIssued={invoiceNo => {
-            showToast(`✅ Phát hành OK (có mã CH) — ${invoiceNo}`)
-            setRefreshKey(k => k + 1)
-          }}
+          onIssued={invoiceNo => { showToast(`✅ Phát hành OK (có mã CH) — ${invoiceNo}`); setRefreshKey(k => k + 1) }}
         />
       )}
 
       {modal && (
         <InvoiceModal
           source={modal._giftMode ? 'pos-gift' : 'pos'}
-          order={
-            modal._giftMode && modal._cqtMode
-              ? {
-                  ...modal,
-                  // Khi gửi CQT cho HĐ tặng, modal cần đọc gift fields qua các key chuẩn
-                  eInvoiceNo:             modal.giftEInvoiceNo,
-                  eInvoiceTransactionId:  modal.giftEInvoiceTransactionId,
-                  invoiceSeries:          modal.giftEInvoiceSeries,
-                  templateCode:           modal.giftEInvoiceTemplateCode,
-                }
-              : modal
-          }
+          order={modal}
           onClose={() => setModal(null)}
-          onIssued={invoiceNo => {
-            setModal(null)
-            showToast(`✅ Phát hành OK — ${invoiceNo}`)
-            setRefreshKey(k => k + 1)
-          }}
+          onIssued={invoiceNo => { setModal(null); onIssued(invoiceNo) }}
         />
       )}
     </div>

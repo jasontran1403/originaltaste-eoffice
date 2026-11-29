@@ -6,7 +6,7 @@ import { fmtDateTime } from '../utils/format'
  * Badge "Có thông tin" + popover chi tiết thông tin xuất hóa đơn.
  * Dùng fixed positioning + portal để thoát khỏi overflow của card/table.
  */
-export default function InvoiceDetailBadge({ o }) {
+export default function InvoiceDetailBadge({ o, issued = false }) {
   const [show, setShow] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
   const btnRef = useRef()
@@ -42,7 +42,9 @@ export default function InvoiceDetailBadge({ o }) {
   }, [show])
 
   if (!o.invoiceSubmitted) {
-    return <span className="badge bg-gray-100 text-gray-400 text-xs">Chưa có</span>
+    return issued
+      ? <span className="badge bg-gray-100 text-gray-400 text-xs">Không có</span>
+      : <span className="badge bg-gray-100 text-gray-400 text-xs">Chưa có</span>
   }
 
   const d = o.invoiceDetail || {}

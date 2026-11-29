@@ -61,3 +61,42 @@ export const fmtVndShort = v => {
   if (abs >= 1e6) return `${nf(n / 1e6, 1)} tr`
   return fmtVnd(n)
 }
+
+export const labelPayment = m => {
+  if (!m) return '—'
+  switch (String(m).toUpperCase()) {
+    case 'CASH': return 'Tiền mặt'
+    case 'TRANSFER':
+    case 'BANK_TRANSFER':
+    case 'CARD':
+    case 'MOMO':
+    case 'VNPAY':
+    case 'ZALOPAY': return 'Chuyển khoản'
+    default: return m
+  }
+}
+
+export const labelOrderSource = s => {
+  if (!s) return '—'
+  switch (String(s).toUpperCase()) {
+    case 'TAKE_AWAY': return 'Mang đi'
+    case 'DINE_IN':   return 'Tại chỗ'
+    case 'OFFLINE':   return 'Tại quầy'
+    case 'SHOPEE_FOOD': return 'ShopeeFood'
+    case 'GRAB_FOOD':   return 'GrabFood'
+    case 'XANH_SM':     return 'XanhSMFood'
+    default: return s
+  }
+}
+
+export const orderSourceBadge = s => {
+  switch (String(s || '').toUpperCase()) {
+    case 'TAKE_AWAY':   return 'bg-purple-100 text-purple-700'
+    case 'DINE_IN':     return 'bg-blue-100 text-blue-700'
+    case 'GRAB_FOOD':   return 'bg-green-100 text-green-700'
+    case 'SHOPEE_FOOD': return 'bg-orange-100 text-orange-600'
+    case 'XANH_SM':     return 'bg-cyan-100 text-cyan-700'
+    case 'OFFLINE':     return 'bg-gray-100 text-gray-600'
+    default:            return 'bg-gray-100 text-gray-500'
+  }
+}

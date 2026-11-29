@@ -102,9 +102,9 @@ export default function DashboardPage() {
   })), [seed])
 
   return (
-    <>
+    <div className="h-full overflow-y-auto pb-6">
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Kế toán</h1>
+        <h1 className="text-xl font-bold text-gray-900">Tài chính</h1>
         <p className="text-sm text-gray-500 mt-0.5">
           Tổng quan số dư và kết quả kinh doanh
           <span className="ml-2 badge bg-amber-100 text-amber-700">Số liệu mẫu</span>
@@ -124,6 +124,6 @@ export default function DashboardPage() {
           </section>
         ))}
       </div>
-    </>
+    </div>
   )
 }

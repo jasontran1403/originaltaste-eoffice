@@ -49,16 +49,16 @@ const SECTIONS = [
 
 // Tailwind không đọc được class ghép chuỗi động, nên map sẵn từng tone
 const TONES = {
-  emerald:  { chip: 'bg-emerald-50 text-emerald-600',  bar: 'bg-emerald-500' },
-  blue:     { chip: 'bg-blue-50 text-blue-600',        bar: 'bg-blue-500' },
+  emerald:  { chip: 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',  bar: 'bg-emerald-500' },
+  blue:     { chip: 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',        bar: 'bg-blue-500' },
   amber:    { chip: 'bg-amber-50 text-amber-600',      bar: 'bg-amber-500' },
   rose:     { chip: 'bg-rose-50 text-rose-600',        bar: 'bg-rose-500' },
   lime:     { chip: 'bg-lime-50 text-lime-600',        bar: 'bg-lime-500' },
   teal:     { chip: 'bg-teal-50 text-teal-600',        bar: 'bg-teal-500' },
   violet:   { chip: 'bg-violet-50 text-violet-600',    bar: 'bg-violet-500' },
-  orange:   { chip: 'bg-orange-50 text-orange-600',    bar: 'bg-orange-500' },
-  sky:      { chip: 'bg-sky-50 text-sky-600',          bar: 'bg-sky-500' },
-  indigo:   { chip: 'bg-indigo-50 text-indigo-600',    bar: 'bg-indigo-500' },
+  orange:   { chip: 'bg-orange-50 dark:bg-orange-900/30 text-orange-600',    bar: 'bg-orange-500' },
+  sky:      { chip: 'bg-sky-50 dark:bg-sky-900/30 text-sky-600',          bar: 'bg-sky-500' },
+  indigo:   { chip: 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600',    bar: 'bg-indigo-500' },
   fuchsia:  { chip: 'bg-fuchsia-50 text-fuchsia-600',  bar: 'bg-fuchsia-500' },
   slate:    { chip: 'bg-slate-100 text-slate-600',     bar: 'bg-slate-400' },
 }
@@ -78,16 +78,16 @@ function Card({ item }) {
         <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-base shrink-0 ${t.chip}`}>
           {item.icon}
         </div>
-        <span className="badge bg-gray-100 text-gray-400 font-mono">TK {item.code}</span>
+        <span className="badge bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-mono">TK {item.code}</span>
       </div>
 
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{item.label}</p>
-      <p className="mt-1.5 text-lg sm:text-xl font-bold text-gray-900 tabular-nums break-words">
+      <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{item.label}</p>
+      <p className="mt-1.5 text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 tabular-nums break-words">
         {fmtVnd(item.amount)}
       </p>
 
-      <p className={`mt-2 text-xs font-medium ${up ? 'text-emerald-600' : 'text-rose-600'}`}>
-        {up ? '▲' : '▼'} {Math.abs(item.delta)}% <span className="text-gray-400 font-normal">so với kỳ trước</span>
+      <p className={`mt-2 text-xs font-medium ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
+        {up ? '▲' : '▼'} {Math.abs(item.delta)}% <span className="text-gray-400 dark:text-gray-500 font-normal">so với kỳ trước</span>
       </p>
     </div>
   )
@@ -104,8 +104,8 @@ export default function DashboardPage() {
   return (
     <div className="h-full overflow-y-auto pb-6">
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Tài chính</h1>
-        <p className="text-sm text-gray-500 mt-0.5">
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Tài chính</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
           Tổng quan số dư và kết quả kinh doanh
           <span className="ml-2 badge bg-amber-100 text-amber-700">Số liệu mẫu</span>
         </p>
@@ -115,8 +115,8 @@ export default function DashboardPage() {
         {sections.map(section => (
           <section key={section.title}>
             <div className="flex items-baseline gap-3 mb-3">
-              <h2 className="text-sm font-bold text-gray-800 uppercase tracking-wider">{section.title}</h2>
-              <span className="text-xs text-gray-400">{section.subtitle}</span>
+              <h2 className="text-sm font-bold text-gray-800 dark:text-gray-100 uppercase tracking-wider">{section.title}</h2>
+              <span className="text-xs text-gray-400 dark:text-gray-500">{section.subtitle}</span>
             </div>
             <div className={`grid grid-cols-1 gap-3 sm:gap-4 ${section.cols}`}>
               {section.items.map(item => <Card key={item.code} item={item} />)}

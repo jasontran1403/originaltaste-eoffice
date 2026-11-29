@@ -86,7 +86,7 @@ export default function InvoiceInfoModal({ order, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3"
       style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-      <div className="bg-white rounded-2xl w-full max-w-3xl shadow-2xl flex flex-col overflow-hidden"
+      <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-2xl flex flex-col overflow-hidden"
         style={{ maxHeight: '90svh' }}>
 
         {/* Header */}
@@ -109,18 +109,18 @@ export default function InvoiceInfoModal({ order, onClose, onSaved }) {
           {/* Form */}
           <div className="md:col-span-3 space-y-3.5">
             {locked && (
-              <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3">
+              <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm rounded-xl px-4 py-3">
                 Đơn đã phát hành hóa đơn <b>{order.eInvoiceNo}</b> — không thể sửa thông tin người mua.
               </div>
             )}
 
-            <p className="text-xs text-gray-400 leading-relaxed">
+            <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
               Bỏ trống <b>MST</b> và <b>tên công ty</b> nếu xuất hóa đơn cho khách lẻ — khi đó chỉ cần email.
             </p>
 
             {FIELDS.map(({ key, label, ph }) => (
               <div key={key}>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
                   {label}
                 </label>
                 <input
@@ -129,15 +129,17 @@ export default function InvoiceInfoModal({ order, onClose, onSaved }) {
                   placeholder={ph}
                   disabled={locked}
                   onChange={e => set(key, e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl outline-none
+                  className="w-full px-3.5 py-2.5 text-sm border border-gray-200 dark:border-gray-700 rounded-xl outline-none
                     focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all
-                    placeholder:text-gray-300 disabled:bg-gray-50 disabled:text-gray-400"
+                    bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100
+                    placeholder:text-gray-300 dark:placeholder:text-gray-500
+                    disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:text-gray-400 dark:disabled:text-gray-500"
                 />
               </div>
             ))}
 
             {err && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 flex gap-2">
+              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 text-red-600 dark:text-red-400 text-sm rounded-xl px-4 py-3 flex gap-2">
                 <span className="shrink-0">⚠️</span> {err}
               </div>
             )}
@@ -145,9 +147,9 @@ export default function InvoiceInfoModal({ order, onClose, onSaved }) {
 
           {/* QR */}
           <div className="md:col-span-2">
-            <div className="rounded-xl border border-gray-200 p-4 bg-gray-50/60">
-              <p className="text-xs font-semibold text-gray-600 mb-1">📱 Để khách tự nhập</p>
-              <p className="text-xs text-gray-400 mb-3 leading-relaxed">
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 bg-gray-50/60 dark:bg-gray-900/60">
+              <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">📱 Để khách tự nhập</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mb-3 leading-relaxed">
                 Mã này cũng được in trên hóa đơn giao cho khách.
               </p>
 
@@ -155,26 +157,26 @@ export default function InvoiceInfoModal({ order, onClose, onSaved }) {
                 <div className="h-44 flex items-center justify-center text-gray-300 text-sm">Đang tạo mã...</div>
               ) : qr?.qrImageUrl ? (
                 <>
-                  <div className="bg-white rounded-lg p-3 flex items-center justify-center border border-gray-100">
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-3 flex items-center justify-center border border-gray-100 dark:border-gray-700">
                     <img src={qr.qrImageUrl} alt="QR xuất hóa đơn" className="w-40 h-40 object-contain" />
                   </div>
-                  <p className="text-[11px] text-gray-400 break-all mt-3 leading-relaxed">{qr.publicUrl}</p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 break-all mt-3 leading-relaxed">{qr.publicUrl}</p>
                   <button onClick={copyLink}
-                    className="mt-2 w-full py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
+                    className="mt-2 w-full py-2 text-xs font-semibold rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                     {copied ? '✓ Đã copy' : '🔗 Copy link'}
                   </button>
                 </>
               ) : (
-                <p className="text-sm text-gray-400 py-8 text-center">Không tạo được mã QR</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500 py-8 text-center">Không tạo được mã QR</p>
               )}
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-5 py-4 border-t bg-gray-50 flex gap-3">
+        <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900 flex gap-3">
           <button onClick={onClose}
-            className="flex-1 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-medium text-sm transition-colors">
+            className="flex-1 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-medium text-sm transition-colors">
             Đóng
           </button>
           <button onClick={handleSave} disabled={saving || locked}

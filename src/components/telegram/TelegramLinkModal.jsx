@@ -120,49 +120,49 @@ export default function TelegramLinkModal({
   const modal = (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" onClick={handleBackdropClick}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
+      <div className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden"
            onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100 dark:border-gray-700">
           <div className="w-10 h-10 rounded-full bg-sky-100 flex items-center justify-center text-xl">✈️</div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold text-gray-900">Liên kết Telegram</h3>
-            <p className="text-xs text-gray-500">
+            <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Liên kết Telegram</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {forced ? 'Bắt buộc để tiếp tục sử dụng eOffice' : 'Nhận noti task ngay tại Telegram cá nhân'}
             </p>
           </div>
-          <button onClick={handleXClick} className="text-gray-400 hover:text-gray-600 text-lg leading-none w-8 h-8 rounded-lg hover:bg-gray-100">✕</button>
+          <button onClick={handleXClick} className="text-gray-400 dark:text-gray-500 hover:text-gray-600 text-lg leading-none w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">✕</button>
         </div>
 
         {/* Body */}
         <div className="px-5 py-4">
           {loading ? (
-            <div className="py-8 text-center text-sm text-gray-500">Đang tải...</div>
+            <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Đang tải...</div>
           ) : status && !status.botConfigured ? (
-            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800">
+            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/30 border border-amber-200 text-sm text-amber-800">
               ⚠️ Bot Telegram chưa được cấu hình trên hệ thống. Vui lòng liên hệ quản trị viên để hoàn tất cấu hình bot trước khi liên kết.
             </div>
           ) : linked ? (
             <div className="space-y-3">
-              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+              <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 text-sm text-emerald-800">
                 ✅ Bạn đã liên kết với Telegram.
                 {status.telegramDisplayName && <> Tài khoản: <b>{status.telegramDisplayName}</b>{status.telegramUsername ? <> (@{status.telegramUsername})</> : null}.</>}
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 Từ giờ mọi noti task mới, task hoàn thành, hay yêu cầu gia hạn sẽ được bot gửi thẳng vào chat cá nhân với bot trên Telegram của bạn.
               </p>
               <button onClick={handleUnlink} disabled={unlinking}
-                className="w-full h-11 rounded-xl border border-red-200 bg-white text-sm font-semibold text-red-600 hover:bg-red-50 active:scale-95 transition disabled:opacity-60">
+                className="w-full h-11 rounded-xl border border-red-200 bg-white dark:bg-gray-800 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 active:scale-95 transition disabled:opacity-60">
                 {unlinking ? 'Đang hủy...' : 'Hủy liên kết'}
               </button>
             </div>
           ) : !ticket ? (
             <div className="space-y-4">
-              <div className="text-sm text-gray-700 leading-relaxed">
+              <div className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
                 Bot Telegram sẽ gửi noti <b>trực tiếp</b> vào chat cá nhân với bạn — không đăng vào group nào.
               </div>
-              <ol className="text-sm text-gray-700 space-y-2 list-decimal list-inside">
+              <ol className="text-sm text-gray-700 dark:text-gray-200 space-y-2 list-decimal list-inside">
                 <li>Bấm <b>Lấy mã liên kết</b> ở dưới.</li>
                 <li>Bấm <b>Mở Telegram</b> — bot mở ra kèm nút <b>START</b>.</li>
                 <li>Bấm <b>START</b> — bot xác nhận là xong.</li>
@@ -175,21 +175,21 @@ export default function TelegramLinkModal({
           ) : (
             <div className="space-y-3">
               {expired ? (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 text-sm text-red-700 dark:text-red-300">
                   Mã đã hết hạn. Vui lòng lấy mã mới.
                 </div>
               ) : (
-                <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-sm text-sky-800">
+                <div className="p-3 rounded-lg bg-sky-50 dark:bg-sky-900/30 border border-sky-200 text-sm text-sky-800">
                   Mã có hiệu lực {Math.max(0, Math.ceil((ticket.expiresAt - now) / 60000))} phút. Bấm <b>Mở Telegram</b> để tiếp tục.
                 </div>
               )}
 
               <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 font-mono text-sm text-gray-800 truncate">
+                <div className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 font-mono text-sm text-gray-800 dark:text-gray-100 truncate">
                   {ticket.token}
                 </div>
                 <button onClick={handleCopyToken}
-                  className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-600 hover:bg-gray-50 active:scale-95 transition">
+                  className="h-9 px-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition">
                   Sao chép
                 </button>
               </div>
@@ -201,11 +201,11 @@ export default function TelegramLinkModal({
               </a>
 
               <button onClick={handleInit} disabled={initing}
-                className="w-full h-10 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-600 hover:bg-gray-50 active:scale-95 transition disabled:opacity-60">
+                className="w-full h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition disabled:opacity-60">
                 {expired ? 'Lấy mã mới' : 'Đổi mã khác'}
               </button>
 
-              <p className="text-xs text-gray-500 pt-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400 pt-1">
                 Đang tự động chờ bạn bấm START trong Telegram... Modal sẽ đóng khi liên kết xong.
               </p>
             </div>

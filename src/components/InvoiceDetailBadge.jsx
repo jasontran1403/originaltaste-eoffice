@@ -43,8 +43,8 @@ export default function InvoiceDetailBadge({ o, issued = false }) {
 
   if (!o.invoiceSubmitted) {
     return issued
-      ? <span className="badge bg-gray-100 text-gray-400 text-xs">Không có</span>
-      : <span className="badge bg-gray-100 text-gray-400 text-xs">Chưa có</span>
+      ? <span className="badge bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-400 text-xs">Không có</span>
+      : <span className="badge bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-400 text-xs">Chưa có</span>
   }
 
   const d = o.invoiceDetail || {}
@@ -66,42 +66,42 @@ export default function InvoiceDetailBadge({ o, issued = false }) {
         <>
           <div className="fixed inset-0 z-[9998]" onClick={() => setShow(false)} />
           <div
-            className="fixed z-[9999] bg-white rounded-xl shadow-2xl border border-gray-100 p-4 w-80 text-sm"
+            className="fixed z-[9999] bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-700 p-4 w-80 text-sm text-gray-900 dark:text-gray-100"
             style={{ top: pos.top, left: pos.left }}
           >
-            <p className="font-semibold text-gray-800 mb-3">Thông tin xuất hóa đơn</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-100 mb-3">Thông tin xuất hóa đơn</p>
             <div className="space-y-2">
               {hasTax && (
                 <>
                   <div>
-                    <span className="text-gray-500">MST:</span>
+                    <span className="text-gray-500 dark:text-gray-400">MST:</span>
                     <div className="font-mono font-medium">{d.taxCode}</div>
                   </div>
                   <div>
-                    <span className="text-gray-500">Công ty:</span>
+                    <span className="text-gray-500 dark:text-gray-400">Công ty:</span>
                     <div className="font-medium">{d.companyName}</div>
                   </div>
                 </>
               )}
               {!hasTax && (
-                <p className="text-gray-500 text-xs">
+                <p className="text-gray-500 dark:text-gray-400 text-xs">
                   Xuất hóa đơn cho khách lẻ — không có mã số thuế.
                 </p>
               )}
               {d.email && (
                 <div>
-                  <span className="text-gray-500">Email:</span>
-                  <div className="text-blue-600 break-all">{d.email}</div>
+                  <span className="text-gray-500 dark:text-gray-400">Email:</span>
+                  <div className="text-blue-600 dark:text-blue-400 break-all">{d.email}</div>
                 </div>
               )}
               {d.address && (
                 <div>
-                  <span className="text-gray-500">Địa chỉ:</span>
+                  <span className="text-gray-500 dark:text-gray-400">Địa chỉ:</span>
                   <div>{d.address}</div>
                 </div>
               )}
               {d.submittedAt && (
-                <div className="pt-2 border-t text-xs text-gray-400">
+                <div className="pt-2 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-400 dark:text-gray-500">
                   Cập nhật: {fmtDateTime(d.submittedAt)}
                 </div>
               )}

@@ -104,7 +104,7 @@ export default function UserTaskBoard() {
       {/* Avg progress */}
       {active.length > 0 && (
         <div className="card p-3 mb-4 flex items-center gap-3 shrink-0">
-          <span className="text-xs font-semibold text-gray-500 shrink-0">Tiến độ trung bình</span>
+          <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 shrink-0">Tiến độ trung bình</span>
           <ProgressBar value={avgProgress} className="flex-1" />
         </div>
       )}
@@ -112,7 +112,7 @@ export default function UserTaskBoard() {
       {/* Filters + Create button */}
       <div className="flex flex-wrap gap-2 mb-4 shrink-0">
         <div className="relative flex-1 min-w-[180px]">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" width="14" height="14" viewBox="0 0 14 14" fill="none">
             <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
             <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
@@ -136,7 +136,7 @@ export default function UserTaskBoard() {
         ) : filtered.length === 0 ? (
           <div className="card p-10 text-center">
             <div className="text-4xl mb-2">📭</div>
-            <p className="text-gray-400 text-sm">
+            <p className="text-gray-400 dark:text-gray-500 text-sm">
               {typeFilter === 'PERSONAL' ? 'Bạn chưa tạo task cá nhân nào' : 'Không có task nào'}
             </p>
           </div>
@@ -160,11 +160,11 @@ export default function UserTaskBoard() {
 
 function MiniStat({ icon, label, value, tone }) {
   const colors = {
-    blue: 'bg-blue-50 text-blue-600 border-blue-200',
-    indigo: 'bg-indigo-50 text-indigo-600 border-indigo-200',
-    emerald: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-    red: 'bg-red-50 text-red-600 border-red-200',
-    violet: 'bg-violet-50 text-violet-600 border-violet-200',
+    blue: 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800',
+    indigo: 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800',
+    emerald: 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+    red: 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800',
+    violet: 'bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 border-violet-200 dark:border-violet-800',
   }
   return (
     <div className={`rounded-xl border p-3 ${colors[tone] || colors.blue}`}>

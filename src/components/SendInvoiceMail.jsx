@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sendInvoiceMail } from '../services/api'
 
-export default function SendInvoiceMail({ order, canSend, defaultEmail = '', showToast }) {
+export default function SendInvoiceMail({ order, canSend, defaultEmail = '', showToast, sendFn }) {
   const [email, setEmail] = useState(defaultEmail || '')
   const [sending, setSending] = useState(false)
 
@@ -14,7 +14,7 @@ export default function SendInvoiceMail({ order, canSend, defaultEmail = '', sho
     if (!v) { showToast?.('Nhập email nhận hóa đơn', false); return }
     setSending(true)
     try {
-      await sendInvoiceMail(order.id, v)
+      await (sendFn ? sendFn(v) : sendInvoiceMail(order.id, v))
       showToast?.('✅ Đã gửi hóa đơn tới ' + v)
     } catch (e) {
       showToast?.(e?.response?.data?.message || 'Gửi mail thất bại', false)

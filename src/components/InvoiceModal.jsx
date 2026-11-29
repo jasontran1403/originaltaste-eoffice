@@ -130,11 +130,11 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
     return (
       <div className="flex items-center gap-1.5 shrink-0">
         <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold
-          ${done ? 'bg-emerald-500 text-white' : active ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-gray-100 text-gray-400'}`}>
+          ${done ? 'bg-emerald-500 text-white' : active ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500'}`}>
           {done ? '✓' : i + 1}
         </div>
         <span className={`text-xs font-medium hidden sm:block
-          ${active ? 'text-blue-700' : done ? 'text-emerald-600' : 'text-gray-400'}`}>
+          ${active ? 'text-blue-700 dark:text-blue-300' : done ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-500'}`}>
           {label}
         </span>
       </div>
@@ -147,7 +147,7 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
       style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
 
       {/* Modal — cố định 90svh, flex column */}
-      <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col overflow-hidden"
+      <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col overflow-hidden"
         style={{ height: '90svh' }}>
 
         {/* Header — shrink-0 */}
@@ -171,7 +171,7 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
         </div>
 
         {/* Steps — shrink-0 */}
-        <div className="shrink-0 px-5 py-2.5 bg-gray-50 border-b flex items-center gap-2 sm:gap-4">
+        <div className="shrink-0 px-5 py-2.5 bg-gray-50 dark:bg-gray-900 border-b flex items-center gap-2 sm:gap-4">
           <StepDot s="preview" label="Xem trước" />
           <div className="w-6 h-px bg-gray-300 shrink-0" />
           <StepDot s="issuing" label="Phát hành" />
@@ -189,14 +189,14 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
             <div className="flex-1 min-h-0 flex flex-col p-4 sm:p-5 gap-3">
               <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-1 gap-4">
                 {/* PDF — flex column fill */}
-                <div className="rounded-xl border border-gray-200 flex flex-col overflow-hidden">
-                  <div className="shrink-0 px-3 py-2 bg-gray-50 border-b flex justify-between items-center">
-                    <span className="text-xs font-semibold text-gray-600">📄 Xem trước hóa đơn</span>
-                    <span className="text-xs text-gray-400 italic">Nháp — chưa phát hành</span>
+                <div className="rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
+                  <div className="shrink-0 px-3 py-2 bg-gray-50 dark:bg-gray-900 border-b flex justify-between items-center">
+                    <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">📄 Xem trước hóa đơn</span>
+                    <span className="text-xs text-gray-400 dark:text-gray-500 italic">Nháp — chưa phát hành</span>
                   </div>
 
                   {loading ? (
-                    <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-400">
+                    <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-400 dark:text-gray-500">
                       <div className="w-8 h-8 border-2 border-blue-300 border-t-blue-600 rounded-full animate-spin" />
                       <span className="text-sm">Đang tải xem trước...</span>
                     </div>
@@ -209,15 +209,15 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
                   ) : previewError ? (
                     <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
                       <div className="text-4xl mb-3">⚠️</div>
-                      <p className="font-semibold text-gray-800 mb-2">Không tạo được bản xem trước</p>
-                      <p className="text-sm text-red-600 max-w-lg leading-relaxed">{previewError}</p>
+                      <p className="font-semibold text-gray-800 dark:text-gray-100 mb-2">Không tạo được bản xem trước</p>
+                      <p className="text-sm text-red-600 dark:text-red-400 max-w-lg leading-relaxed">{previewError}</p>
                       <button onClick={loadPreview}
-                        className="mt-4 px-4 py-2 text-xs font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors">
+                        className="mt-4 px-4 py-2 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 transition-colors">
                         ↻ Thử lại
                       </button>
                     </div>
                   ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-gray-400 text-sm">
+                    <div className="flex-1 flex flex-col items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
                       <div className="text-4xl mb-3">📋</div>
                       <p className="font-medium">Xem trước không khả dụng</p>
                       <p className="text-xs mt-1 text-gray-300">Bạn vẫn có thể phát hành hóa đơn</p>
@@ -233,8 +233,8 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
           {step === 'issuing' && (
             <div className="flex-1 flex flex-col items-center justify-center gap-4">
               <div className="w-14 h-14 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-              <p className="text-gray-700 font-semibold">Đang phát hành hóa đơn...</p>
-              <p className="text-gray-400 text-sm">Đang ký USB token và gửi lên Viettel</p>
+              <p className="text-gray-700 dark:text-gray-200 font-semibold">Đang phát hành hóa đơn...</p>
+              <p className="text-gray-400 dark:text-gray-500 text-sm">Đang ký USB token và gửi lên Viettel</p>
             </div>
           )}
 
@@ -243,16 +243,16 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
             <div className="p-5 space-y-4">
               <div className="flex flex-col items-center py-3">
                 <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center text-3xl mb-3">✅</div>
-                <h3 className="text-lg font-bold text-gray-900">Phát hành thành công!</h3>
-                <p className="text-gray-400 text-sm">Hóa đơn đã ký số và phát hành</p>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">Phát hành thành công!</h3>
+                <p className="text-gray-400 dark:text-gray-500 text-sm">Hóa đơn đã ký số và phát hành</p>
               </div>
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2">
+              <div className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 rounded-xl p-4 space-y-2">
                 {[['Số hóa đơn', issuedResult.invoiceNo], ['Ký hiệu', issuedResult.invoiceSeries],
                   ['Mẫu số', issuedResult.templateCode], ['Transaction ID', issuedResult.transactionID],
                   ['Reservation', issuedResult.reservationCode]]
                   .filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="flex justify-between text-sm gap-2">
-                    <span className="text-gray-500 shrink-0">{k}:</span>
+                    <span className="text-gray-500 dark:text-gray-400 shrink-0">{k}:</span>
                     <span className="font-mono font-semibold text-emerald-800 text-right break-all">{v}</span>
                   </div>
                 ))}
@@ -261,7 +261,7 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
                 className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-colors">
                 📄 Xem PDF hóa đơn
               </button>
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 rounded-xl p-4">
                 <p className="text-sm font-semibold text-blue-800 mb-1">📨 Gửi lên cơ quan thuế (CQT)</p>
                 <p className="text-xs text-blue-400 mb-3">Hóa đơn cần gửi CQT để có hiệu lực pháp lý đầy đủ.</p>
                 <button onClick={handleSendCqt}
@@ -276,7 +276,7 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
           {step === 'cqt_sending' && (
             <div className="flex-1 flex flex-col items-center justify-center gap-4">
               <div className="w-14 h-14 border-4 border-violet-200 border-t-violet-600 rounded-full animate-spin" />
-              <p className="text-gray-700 font-semibold">Đang gửi lên cơ quan thuế...</p>
+              <p className="text-gray-700 dark:text-gray-200 font-semibold">Đang gửi lên cơ quan thuế...</p>
             </div>
           )}
 
@@ -285,8 +285,8 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
             <div className="p-5 space-y-4">
               <div className="flex flex-col items-center py-4">
                 <div className="w-16 h-16 bg-violet-100 rounded-full flex items-center justify-center text-3xl mb-3">🎉</div>
-                <h3 className="text-lg font-bold text-gray-900">Hoàn tất!</h3>
-                <p className="text-gray-400 text-sm mt-1">Hóa đơn đã phát hành và gửi CQT</p>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">Hoàn tất!</h3>
+                <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">Hóa đơn đã phát hành và gửi CQT</p>
               </div>
               <div className="bg-violet-50 border border-violet-200 rounded-xl p-4">
                 <p className="text-sm text-violet-600">Số hóa đơn: <span className="font-mono font-bold text-violet-800 text-lg">{issuedResult?.invoiceNo}</span></p>
@@ -303,11 +303,11 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
             <div className="p-5 space-y-4">
               <div className="flex flex-col items-center py-4">
                 <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center text-3xl mb-3">❌</div>
-                <h3 className="text-lg font-bold text-gray-900">Có lỗi xảy ra</h3>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">Có lỗi xảy ra</h3>
               </div>
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700 font-mono break-all">{error}</div>
+              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 rounded-xl p-4 text-sm text-red-700 dark:text-red-300 font-mono break-all">{error}</div>
               <button onClick={() => { setStep('preview'); setError(null) }}
-                className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium text-sm transition-colors">
+                className="w-full py-2.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-700 dark:text-gray-200 rounded-xl font-medium text-sm transition-colors">
                 ← Quay lại
               </button>
             </div>
@@ -317,9 +317,9 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
 
         {/* ── Footer — shrink-0 ── */}
         {step === 'preview' && (
-          <div className="shrink-0 px-5 py-4 border-t bg-gray-50 flex gap-3">
+          <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900 flex gap-3">
             <button onClick={onClose}
-              className="flex-1 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-medium text-sm transition-colors">
+              className="flex-1 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-medium text-sm transition-colors">
               Hủy
             </button>
             <button onClick={handleIssue}
@@ -329,15 +329,15 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
           </div>
         )}
         {step === 'issued' && (
-          <div className="shrink-0 px-5 py-4 border-t bg-gray-50">
+          <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900">
             <button onClick={onClose}
-              className="w-full py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-500 rounded-xl font-medium text-sm transition-colors">
+              className="w-full py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-xl font-medium text-sm transition-colors">
               Đóng (gửi CQT sau)
             </button>
           </div>
         )}
         {step === 'done' && (
-          <div className="shrink-0 px-5 py-4 border-t bg-gray-50">
+          <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900">
             <button onClick={onClose}
               className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-medium text-sm transition-colors">
               Xong

@@ -20,9 +20,9 @@ const isGiftIssued = o => o.giftEInvoiceStatus === 'ISSUED' || !!o.giftEInvoiceN
 const canMail      = o => isIssued(o) && !!o.invoiceDetail?.taxCode
 
 function rowCls(o) {
-  if (isIssued(o)) return 'bg-emerald-50'
-  if (o.invoiceSubmitted) return 'bg-orange-50'
-  if (o.invoiceDeadlineExpired) return 'bg-yellow-50'
+  if (isIssued(o)) return 'bg-emerald-50 dark:bg-emerald-900/30'
+  if (o.invoiceSubmitted) return 'bg-orange-50 dark:bg-orange-900/30'
+  if (o.invoiceDeadlineExpired) return 'bg-yellow-50 dark:bg-yellow-900/30'
   return ''
 }
 
@@ -117,7 +117,7 @@ export default function PosOrdersTab({ pageState, showToast }) {
             )}
           </button>
           {o.eInvoiceIssuedDate && (
-            <p className="text-[11px] text-gray-500 px-1">Phát hành lúc: {fmtDateTime(o.eInvoiceIssuedDate)}</p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 px-1">Phát hành lúc: {fmtDateTime(o.eInvoiceIssuedDate)}</p>
           )}
           <SendInvoiceMail
             order={o}
@@ -128,19 +128,9 @@ export default function PosOrdersTab({ pageState, showToast }) {
         </>
       ) : (
         <>
-          <button onClick={() => setModal(o)}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-left">
-            👁 Xem trước HĐ
-          </button>
-          {o.status === 'COMPLETED' && (
-            <button onClick={() => setModal(o)}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors text-left">
-              🧾 Phát hành HĐ
-            </button>
-          )}
           {o.status === 'COMPLETED' && (
             <button onClick={() => setStoreModal(o)}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors text-left"
+              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 transition-colors text-left"
               title="Phát hành HĐ, chọn cửa hàng tương ứng (Nghị định 68)">
               🏪 Chọn cửa hàng
             </button>
@@ -162,7 +152,7 @@ export default function PosOrdersTab({ pageState, showToast }) {
                 {o.giftEInvoiceNo && <span className="text-amber-500 font-mono">{o.giftEInvoiceNo}</span>}
               </button>
               {o.giftEInvoiceIssuedDate && (
-                <p className="text-[11px] text-gray-500 px-1 mt-0.5">Phát hành lúc: {fmtDateTime(o.giftEInvoiceIssuedDate)}</p>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400 px-1 mt-0.5">Phát hành lúc: {fmtDateTime(o.giftEInvoiceIssuedDate)}</p>
               )}
             </>
           ) : isIssued(o) ? (
@@ -188,7 +178,7 @@ export default function PosOrdersTab({ pageState, showToast }) {
 
   const OrderCodeButton = ({ o }) => (
     <button onClick={() => setDetailOrder(o)}
-      className="font-semibold text-gray-900 hover:text-blue-600 hover:underline text-left">
+      className="font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600 hover:underline text-left">
       {o.orderCode}
     </button>
   )
@@ -197,8 +187,8 @@ export default function PosOrdersTab({ pageState, showToast }) {
     <div className="flex-1 min-h-0 flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 shrink-0">
         <div>
-          <h2 className="text-lg font-bold text-gray-900">Đơn hàng POS</h2>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Đơn hàng POS</h2>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             {meta.total} đơn · {storeLabel} · {fromDate === toDate ? fromDate : `${fromDate} → ${toDate}`}
           </p>
         </div>
@@ -207,7 +197,7 @@ export default function PosOrdersTab({ pageState, showToast }) {
           <select
             value={storeId}
             onChange={handleStoreChange}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:border-blue-400 transition-colors shadow-sm outline-none focus:border-blue-500">
+            className="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:border-blue-400 transition-colors shadow-sm outline-none focus:border-blue-500">
             {stores.map(s => (
               <option key={s.id} value={s.id}>🏪 {s.name}</option>
             ))}
@@ -225,12 +215,12 @@ export default function PosOrdersTab({ pageState, showToast }) {
         </div>
       </div>
 
-      <div className="hidden sm:flex flex-wrap gap-4 mb-3 text-xs text-gray-500 shrink-0">
+      <div className="hidden sm:flex flex-wrap gap-4 mb-3 text-xs text-gray-500 dark:text-gray-400 shrink-0">
         {[
           { cls: 'bg-emerald-100 border-emerald-300', lbl: 'Đã xuất hóa đơn' },
           { cls: 'bg-orange-100 border-orange-300',   lbl: 'Có thông tin xuất HĐ' },
           { cls: 'bg-yellow-100 border-yellow-300',   lbl: 'Hết hạn nhập (12h)' },
-          { cls: 'bg-white border-gray-200',          lbl: 'Bình thường' },
+          { cls: 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700',          lbl: 'Bình thường' },
         ].map(({ cls, lbl }) => (
           <div key={lbl} className="flex items-center gap-1.5">
             <span className={`w-3 h-3 rounded border ${cls} shrink-0`} />
@@ -241,12 +231,12 @@ export default function PosOrdersTab({ pageState, showToast }) {
 
       <div className="card flex-1 min-h-0 flex flex-col overflow-hidden">
         {loading ? (
-          <div className="py-20 text-center text-gray-400">
+          <div className="py-20 text-center text-gray-400 dark:text-gray-500">
             <div className="text-4xl mb-3 animate-pulse">⏳</div>
             <p>Đang tải dữ liệu...</p>
           </div>
         ) : orders.length === 0 ? (
-          <div className="py-20 text-center text-gray-400">
+          <div className="py-20 text-center text-gray-400 dark:text-gray-500">
             <div className="text-5xl mb-4">📭</div>
             <p className="font-medium">Không có đơn hàng nào</p>
             <p className="text-sm mt-1 text-gray-300">Thử chọn cửa hàng hoặc khoảng thời gian khác</p>
@@ -256,21 +246,21 @@ export default function PosOrdersTab({ pageState, showToast }) {
             <div className="hidden md:block flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-10">
-                  <tr className="bg-gray-50 border-b border-gray-200">
+                  <tr className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                     {['Mã đơn', 'Khách hàng', 'Thông tin HĐ', 'Tiền hàng', 'VAT',
                       'Thành tiền', 'Thời gian đồng bộ', 'Hành động'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                         {h}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {orders.map(o => (
                     <tr key={o.id} className={`transition-colors hover:brightness-95 ${rowCls(o)}`}>
                       <td className="px-4 py-3 min-w-[140px]">
                         <OrderCodeButton o={o} />
-                        {o.appOrderCode && <p className="text-xs text-gray-400">{o.appOrderCode}</p>}
+                        {o.appOrderCode && <p className="text-xs text-gray-400 dark:text-gray-500">{o.appOrderCode}</p>}
                         {o.hasGiftItems && (
                           <div className="mt-1">
                             <span className="badge text-xs bg-amber-100 text-amber-700" title="Đơn có sản phẩm giảm 100% — cần phát hành thêm HĐ tặng">
@@ -280,8 +270,8 @@ export default function PosOrdersTab({ pageState, showToast }) {
                         )}
                       </td>
                       <td className="px-4 py-3 min-w-[130px]">
-                        <p className="text-gray-800 font-medium">{buyerLabel(o)}</p>
-                        {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                        <p className="text-gray-800 dark:text-gray-100 font-medium">{buyerLabel(o)}</p>
+                        {o.customerPhone && <p className="text-xs text-gray-400 dark:text-gray-500">{o.customerPhone}</p>}
                         <div className="mt-1"><SourceBadge o={o} /></div>
                       </td>
                       <td className="px-4 py-3">
@@ -291,20 +281,20 @@ export default function PosOrdersTab({ pageState, showToast }) {
                         )}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="font-medium text-gray-800">{fmtCurrency(o.totalAmount)}</p>
+                        <p className="font-medium text-gray-800 dark:text-gray-100">{fmtCurrency(o.totalAmount)}</p>
                         {o.discountAmount > 0 && (
                           <p className="text-xs text-red-500">- {fmtCurrency(o.discountAmount)}</p>
                         )}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
+                        <p className="text-gray-700 dark:text-gray-200">{fmtCurrency(o.totalVatAmount)}</p>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
-                        <p className="text-xs text-gray-400">{labelPayment(o.paymentMethod)}</p>
+                        <p className="font-bold text-gray-900 dark:text-gray-100">{fmtCurrency(o.finalAmount)}</p>
+                        <p className="text-xs text-gray-400 dark:text-gray-500">{labelPayment(o.paymentMethod)}</p>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="text-gray-700 text-xs">{fmtDateTime(o.createdAt)}</p>
+                        <p className="text-gray-700 dark:text-gray-200 text-xs">{fmtDateTime(o.createdAt)}</p>
                       </td>
                       <td className="px-4 py-3 min-w-[160px]">
                         <Actions o={o} />
@@ -317,42 +307,42 @@ export default function PosOrdersTab({ pageState, showToast }) {
 
             <div className="md:hidden flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
               {orders.map(o => (
-                <div key={o.id} className={`rounded-xl border border-gray-100 p-3 ${rowCls(o)}`}>
+                <div key={o.id} className={`rounded-xl border border-gray-100 dark:border-gray-700 p-3 ${rowCls(o)}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <OrderCodeButton o={o} />
-                      {o.appOrderCode && <p className="text-xs text-gray-400">{o.appOrderCode}</p>}
+                      {o.appOrderCode && <p className="text-xs text-gray-400 dark:text-gray-500">{o.appOrderCode}</p>}
                     </div>
                     <SourceBadge o={o} />
                   </div>
 
-                  <p className="text-sm text-gray-800 font-medium mt-1.5">{buyerLabel(o)}</p>
-                  {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                  <p className="text-sm text-gray-800 dark:text-gray-100 font-medium mt-1.5">{buyerLabel(o)}</p>
+                  {o.customerPhone && <p className="text-xs text-gray-400 dark:text-gray-500">{o.customerPhone}</p>}
 
                   <div className="grid grid-cols-3 gap-2 mt-2 text-center">
-                    <div className="rounded-lg bg-gray-50 py-1.5">
-                      <p className="text-[10px] text-gray-400">Tiền hàng</p>
-                      <p className="text-xs font-semibold text-gray-800">{fmtCurrency(o.totalAmount)}</p>
+                    <div className="rounded-lg bg-gray-50 dark:bg-gray-900 py-1.5">
+                      <p className="text-[10px] text-gray-400 dark:text-gray-500">Tiền hàng</p>
+                      <p className="text-xs font-semibold text-gray-800 dark:text-gray-100">{fmtCurrency(o.totalAmount)}</p>
                     </div>
-                    <div className="rounded-lg bg-gray-50 py-1.5">
-                      <p className="text-[10px] text-gray-400">VAT</p>
-                      <p className="text-xs font-semibold text-gray-700">{fmtCurrency(o.totalVatAmount)}</p>
+                    <div className="rounded-lg bg-gray-50 dark:bg-gray-900 py-1.5">
+                      <p className="text-[10px] text-gray-400 dark:text-gray-500">VAT</p>
+                      <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{fmtCurrency(o.totalVatAmount)}</p>
                     </div>
-                    <div className="rounded-lg bg-gray-50 py-1.5">
-                      <p className="text-[10px] text-gray-400">Thành tiền</p>
-                      <p className="text-xs font-bold text-gray-900">{fmtCurrency(o.finalAmount)}</p>
+                    <div className="rounded-lg bg-gray-50 dark:bg-gray-900 py-1.5">
+                      <p className="text-[10px] text-gray-400 dark:text-gray-500">Thành tiền</p>
+                      <p className="text-xs font-bold text-gray-900 dark:text-gray-100">{fmtCurrency(o.finalAmount)}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between mt-2 text-xs">
                     <div className="flex items-center gap-2">
                       <InvoiceDetailBadge o={o} issued={isIssued(o)} />
-                      <span className="text-gray-400">{labelPayment(o.paymentMethod)}</span>
+                      <span className="text-gray-400 dark:text-gray-500">{labelPayment(o.paymentMethod)}</span>
                     </div>
-                    <span className="text-gray-400">{fmtDateTime(o.createdAt)}</span>
+                    <span className="text-gray-400 dark:text-gray-500">{fmtDateTime(o.createdAt)}</span>
                   </div>
 
-                  <div className="mt-2.5 pt-2.5 border-t border-gray-100">
+                  <div className="mt-2.5 pt-2.5 border-t border-gray-100 dark:border-gray-700">
                     <Actions o={o} />
                   </div>
                 </div>

@@ -39,7 +39,7 @@ function WeightInput({ value, onChange, min = 1, max = 100, className = '', disa
         onChange(Math.max(min, Math.min(max, v)))
       }}
       onFocus={e => e.target.select()}
-      className={`text-center text-xs border border-gray-200 rounded-md py-1 outline-none focus:border-blue-500 tabular-nums ${className} ${disabled ? 'bg-gray-100 text-gray-400' : ''}`}
+      className={`text-center text-xs border border-gray-200 dark:border-gray-700 rounded-md py-1 outline-none focus:border-blue-500 tabular-nums ${className} ${disabled ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500' : ''}`}
     />
   )
 }
@@ -223,12 +223,12 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[5vh] overflow-y-auto" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-xl p-5 sm:p-6 animate-fade-in my-4" onClick={e => e.stopPropagation()}>
+      <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-xl p-5 sm:p-6 animate-fade-in my-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-gray-900">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
             {isEdit ? 'Chỉnh sửa task' : isPersonal ? 'Tạo task cá nhân' : 'Tạo task mới'}
           </h2>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 text-gray-400">✕</button>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500">✕</button>
         </div>
 
         <div className="space-y-4">
@@ -269,7 +269,7 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
               <label className="label-sm">Giao cho</label>
               {assigneeIds.length > 0 ? (
                 // Đã chọn → hiển thị chip với nút X để gán lại
-                <div className="flex items-center gap-2 p-2 rounded-lg border border-blue-200 bg-blue-50">
+                <div className="flex items-center gap-2 p-2 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-900/30">
                   <div className="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
                     {(() => {
                       const u = users.find(x => x.id === assigneeIds[0])
@@ -277,7 +277,7 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
                       return nm.charAt(0).toUpperCase()
                     })()}
                   </div>
-                  <div className="flex-1 min-w-0 text-sm text-gray-900 truncate">
+                  <div className="flex-1 min-w-0 text-sm text-gray-900 dark:text-gray-100 truncate">
                     {(() => {
                       const u = users.find(x => x.id === assigneeIds[0])
                       return u ? `${u.fullName || u.username} (${u.role})` : `User #${assigneeIds[0]}`
@@ -309,7 +309,7 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="label-sm mb-0">Đầu mục công việc</label>
-              <span className={`text-[10px] font-bold tabular-nums ${totalWeight === 100 ? 'text-emerald-600' : totalWeight > 100 ? 'text-red-600' : 'text-gray-400'}`}>
+              <span className={`text-[10px] font-bold tabular-nums ${totalWeight === 100 ? 'text-emerald-600 dark:text-emerald-400' : totalWeight > 100 ? 'text-red-600 dark:text-red-400' : 'text-gray-400 dark:text-gray-500'}`}>
                 {totalWeight}/100%
               </span>
             </div>
@@ -323,16 +323,16 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
                   const maxW = 100 - othersWeight
                   const isLast = i === subItems.length - 1
                   return (
-                    <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 border border-gray-100">
-                      <span className="text-xs text-gray-500 font-bold w-5 text-center">{i+1}</span>
-                      <span className="flex-1 text-sm text-gray-800 truncate">{s.title}</span>
+                    <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-700">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 font-bold w-5 text-center">{i+1}</span>
+                      <span className="flex-1 text-sm text-gray-800 dark:text-gray-100 truncate">{s.title}</span>
 
                       {/* Assignee per sub-item (chỉ khi có nhiều assignee & không phải personal) */}
                       {!isPersonal && assigneeIds.length > 1 && (
                         <select
                           value={s.assigneeId || ''}
                           onChange={e => updateSubAssignee(i, e.target.value ? +e.target.value : null)}
-                          className="text-[10px] border border-gray-200 rounded-md py-1 px-1 outline-none focus:border-blue-500 max-w-[90px] truncate"
+                          className="text-[10px] border border-gray-200 dark:border-gray-700 rounded-md py-1 px-1 outline-none focus:border-blue-500 max-w-[90px] truncate"
                         >
                           {subAssigneeOpts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
@@ -346,7 +346,7 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
                         disabled={isLast && subItems.length > 1}
                         className="w-14"
                       />
-                      <span className="text-[10px] text-gray-400">%</span>
+                      <span className="text-[10px] text-gray-400 dark:text-gray-500">%</span>
                       <button onClick={() => removeSub(i)} className="text-red-400 hover:text-red-600 text-xs">✕</button>
                     </div>
                   )
@@ -360,7 +360,7 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
                 <input value={newSub} onChange={e => setNewSub(e.target.value)}
                   className="input flex-1" placeholder="Tên đầu mục..."
                   onKeyDown={e => e.key === 'Enter' && addSub()} />
-                <span className="self-center text-xs text-gray-400 font-bold tabular-nums w-10 text-center">{remainingWeight}%</span>
+                <span className="self-center text-xs text-gray-400 dark:text-gray-500 font-bold tabular-nums w-10 text-center">{remainingWeight}%</span>
                 <button onClick={addSub} className="btn-primary px-2.5 py-1 text-xs shrink-0">+</button>
               </div>
             )}
@@ -370,7 +370,7 @@ export default function TaskForm({ task, onClose, onSaved, isPersonal = false })
               <label className="flex items-center gap-2 mt-2 cursor-pointer">
                 <input type="checkbox" checked={sequential} onChange={e => setSequential(e.target.checked)}
                   className="w-4 h-4 rounded accent-blue-600" />
-                <span className="text-xs text-gray-600">Phải hoàn thành theo thứ tự</span>
+                <span className="text-xs text-gray-600 dark:text-gray-300">Phải hoàn thành theo thứ tự</span>
               </label>
             )}
           </div>

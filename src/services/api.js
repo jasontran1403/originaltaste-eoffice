@@ -134,6 +134,12 @@ export const getInvoiceOrders = (date, page = 0, size = 50, fromDate, toDate, st
 
 export const getStores = () => api.get('/api/pos/einvoice/stores')
 
+export const exportPosOrders = (fromDate, toDate, storeId) => {
+  const params = { ...dateParams(fromDate, toDate) }
+  if (storeId) params.storeId = storeId
+  return api.get('/api/pos/einvoice/orders/export', { params, responseType: 'blob' })
+}
+
 // ─── Cửa hàng hóa đơn (einvoice_store) ───────────────────────────
 // Mapping 1 ký hiệu Viettel ↔ 1 địa điểm kinh doanh.
 export const getEInvoiceBusinessLocations = (activeOnly = true) =>

@@ -110,33 +110,76 @@ export default function SaleOrdersTab({ pageState, showToast }) {
     </div>
   )
 
-  const Actions = ({ o }) => (
-    <div className="flex flex-col gap-1.5">
-      {isIssued(o) ? (
-        <button
-          onClick={() => {
-            if (!o.eInvoiceNo) { showToast('❌ Đơn chưa có số hóa đơn', false); return }
-            setPreview({ no: o.eInvoiceNo, title: `Hóa đơn ${o.orderCode}` })
-          }}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
-            bg-emerald-600 text-white hover:bg-emerald-500 active:scale-95 transition shadow-sm">
-          <span>📄</span> Xem hóa đơn
-          {o.eInvoiceNo && (
-            <span className="px-1.5 py-0.5 rounded bg-white/20 font-mono tracking-wide">{o.eInvoiceNo}</span>
+  // 2026-12-18: Nhãn trạng thái HĐ khi CHƯA phát hành (đồng bộ với đơn tạo từ
+  //   Flutter — vòng đời einvoice_status: null→QUEUED→ISSUING→DRAFT|ISSUED|ERROR).
+  const DRAFT_LABEL = {
+    DRAFT:   'HĐ nháp — chưa phát hành',
+    QUEUED:  'Đang chờ phát hành',
+    ISSUING: 'Đang phát hành…',
+    ERROR:   'Phát hành lỗi — thử lại',
+  }
+
+  const Actions = ({ o }) => {
+    // ── Đã phát hành: xem HĐ chính thức (theo số HĐ) + gửi mail ──
+    if (isIssued(o)) {
+      return (
+        <div className="flex flex-col gap-1.5">
+          <button
+            onClick={() => {
+              if (!o.eInvoiceNo) { showToast('❌ Đơn chưa có số hóa đơn', false); return }
+              setPreview({ no: o.eInvoiceNo, title: `Hóa đơn ${o.orderCode}` })
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
+              bg-emerald-600 text-white hover:bg-emerald-500 active:scale-95 transition shadow-sm">
+            <span>📄</span> Xem hóa đơn
+            {o.eInvoiceNo && (
+              <span className="px-1.5 py-0.5 rounded bg-white/20 font-mono tracking-wide">{o.eInvoiceNo}</span>
+            )}
+          </button>
+          {o.eInvoiceIssuedDate && (
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 px-1">Phát hành lúc: {fmtDateTime(o.eInvoiceIssuedDate)}</p>
           )}
+          <SendInvoiceMail
+            order={o}
+            canSend={canMail(o)}
+            defaultEmail={mailEmail(o)}
+            showToast={showToast}
+            sendFn={email => sendSaleInvoiceMail(o.orderCode, email)}
+          />
+        </div>
+      )
+    }
+
+    // ── Chưa phát hành (nháp từ Flutter / chưa tạo / lỗi): xem nháp + phát hành ──
+    const st = o.eInvoiceStatus
+    return (
+      <div className="flex flex-col gap-1.5">
+        {DRAFT_LABEL[st] && (
+          <span className={`badge text-xs w-fit ${st === 'ERROR'
+            ? 'bg-red-100 text-red-600 dark:text-red-400'
+            : 'bg-amber-100 text-amber-700 dark:text-amber-300'}`}>
+            🧾 {DRAFT_LABEL[st]}
+          </span>
+        )}
+        <button
+          onClick={() => setModal(o)}
+          title="Xem bản thể hiện hóa đơn nháp (chưa phát hành)"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
+            bg-white dark:bg-gray-800 border border-blue-300 dark:border-blue-700
+            text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30
+            active:scale-95 transition shadow-sm">
+          <span>👁</span> Xem hóa đơn nháp
         </button>
-      ) : null}
-      {isIssued(o) ? (
-        <SendInvoiceMail
-          order={o}
-          canSend={canMail(o)}
-          defaultEmail={mailEmail(o)}
-          showToast={showToast}
-          sendFn={email => sendSaleInvoiceMail(o.orderCode, email)}
-        />
-      ) : null}
-    </div>
-  )
+        <button
+          onClick={() => setModal(o)}
+          title="Phát hành hóa đơn điện tử chính thức cho đơn này"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
+            bg-blue-600 text-white hover:bg-blue-500 active:scale-95 transition shadow-sm">
+          <span>🧾</span> {st === 'ERROR' ? 'Phát hành lại' : 'Phát hành hóa đơn'}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">

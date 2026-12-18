@@ -136,6 +136,15 @@ export default function SaleOrdersTab({ pageState, showToast }) {
   }
 
   const Actions = ({ o }) => {
+    // ── 2026-12-18: Đơn tạo TRƯỚC mốc chuỗi hóa đơn → không xuất HĐ được
+    //    (sai thứ tự số trong dải). Ẩn mọi nút, chỉ hiện badge. ──
+    if (o.noInvoice && !isIssued(o)) {
+      return (
+        <span className="badge text-xs w-fit bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
+          🚫 Không có hóa đơn
+        </span>
+      )
+    }
     // ── Đã phát hành: xem HĐ chính thức (theo số HĐ) + gửi mail ──
     if (isIssued(o)) {
       return (

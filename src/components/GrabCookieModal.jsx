@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getExternalCredential, setExternalCredential } from '../services/api'
+import { getExternalCredential, setExternalCredential, runExternalAutoLogin } from '../services/api'
 
 export default function GrabCookieModal({
   open,
@@ -9,6 +9,7 @@ export default function GrabCookieModal({
   onSaved,
 }) {
   const [saving, setSaving] = useState(false)
+  const [autoRunning, setAutoRunning] = useState(false)
   const [cookie, setCookie] = useState('')
   const [expiresAt, setExpiresAt] = useState(null)
   const [hasCookie, setHasCookie] = useState(false)
@@ -70,12 +71,33 @@ export default function GrabCookieModal({
     }
   }
 
+  // 2026-12-18: Chạy TAY auto-login (Playwright) để test lấy cookie — cập nhật lại
+  //   trạng thái + ô cookie sau khi chạy xong.
+  const runAutoLogin = async () => {
+    setAutoRunning(true)
+    try {
+      const r = await runExternalAutoLogin(platform)
+      const d = r.data?.data || {}
+      const ok = !!d.autoLoginOk
+      setCookie(d.cookie || '')
+      setExpiresAt(d.tokenExpiresAt ?? null)
+      setHasCookie(!!d.hasCookie)
+      showToast?.(r.data?.message || (ok ? 'Đã tự lấy cookie Grab thành công.' : 'Auto-login thất bại — xem log/Telegram.'), ok)
+      if (ok) onSaved?.()
+    } catch (e) {
+      showToast?.(e?.response?.data?.message || 'Gọi auto-login thất bại', false)
+    } finally {
+      setAutoRunning(false)
+    }
+  }
+
   if (!open) return null
 
   const expired = remain != null && remain <= 0
+  const busy = saving || autoRunning
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" onClick={saving ? undefined : onClose}>
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" onClick={busy ? undefined : onClose}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <div
         className="relative w-full max-w-2xl bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden"
@@ -97,7 +119,7 @@ export default function GrabCookieModal({
           </div>
           <button
             onClick={onClose}
-            disabled={saving}
+            disabled={busy}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50"
           >
             ✕
@@ -153,10 +175,27 @@ export default function GrabCookieModal({
           </div>
         </div>
 
-        <div className="flex gap-2 p-4 pt-0">
+        <div className="px-4 pb-2">
+          <button
+            onClick={runAutoLogin}
+            disabled={busy}
+            className="w-full h-11 rounded-xl text-sm font-semibold border border-indigo-200 dark:border-indigo-500/40
+              text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20
+              active:scale-95 transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
+          >
+            {autoRunning
+              ? <><span className="inline-block w-4 h-4 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" /> Đang lấy cookie…</>
+              : <>🤖 Lấy cookie tự động (test)</>}
+          </button>
+          <p className="mt-1 text-[11px] text-gray-400">
+            Dùng tài khoản/mật khẩu đã lưu trong DB để tự đăng nhập &amp; lấy cookie. Có thể mất ~10–30s.
+          </p>
+        </div>
+
+        <div className="flex gap-2 p-4 pt-2">
           <button
             onClick={onClose}
-            disabled={saving}
+            disabled={busy}
             className="flex-1 h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900
               text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800
               active:scale-95 transition disabled:opacity-50"
@@ -165,7 +204,7 @@ export default function GrabCookieModal({
           </button>
           <button
             onClick={save}
-            disabled={saving}
+            disabled={busy}
             className="flex-1 h-11 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500
               active:scale-95 transition disabled:opacity-60"
           >

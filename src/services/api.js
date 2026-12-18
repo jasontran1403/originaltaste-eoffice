@@ -203,3 +203,7 @@ export const getExternalCredential = (platform = 'GRAB_FOOD') =>
 // Cập nhật cookie cho 1 sàn.
 export const setExternalCredential = (platform = 'GRAB_FOOD', cookie) =>
   api.put(`/api/pos/external-orders/credential/${platform}`, { cookie })
+
+// 2026-12-18: Chạy TAY việc tự lấy cookie Grab (Playwright) để test — không chờ 02:00.
+export const runExternalAutoLogin = (platform = 'GRAB_FOOD') =>
+  api.post(`/api/pos/external-orders/credential/${platform}/auto-login`)

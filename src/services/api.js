@@ -164,6 +164,8 @@ export const updateSaleInvoiceInfo = (orderCode, data) => api.put(`/api/pos/einv
 export const getSaleInvoiceQr = orderCode => api.get(`/api/pos/einvoice/sale/${orderCode}/invoice-qr`)
 export const previewSaleInvoice = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/sale/preview/${orderCode}`, buyerInfo ?? {})
 export const issueSaleInvoice = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/sale/issue/${orderCode}`, buyerInfo ?? {})
+// 2026-12-18: Đồng bộ HĐ đã phát hành (Cách A) — quét đơn có transactionUuid.
+export const reconcileSaleInvoices = () => api.post('/api/pos/einvoice/sale/reconcile')
 export const sendSaleInvoiceToCqt = orderCode => api.post(`/api/pos/einvoice/sale/${orderCode}/send-cqt`, {})
 export const createDraftInvoice = (orderCode, buyerInfo) => api.post(`/api/pos/einvoice/draft/${orderCode}`, buyerInfo ?? {})
 // Retail giờ nhận optional body { storeCode, storeName } — BE bỏ qua các field khác.

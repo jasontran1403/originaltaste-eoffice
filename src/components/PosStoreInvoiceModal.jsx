@@ -97,6 +97,13 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
         : await issueRetailInvoice(order.orderCode, body)
       const result = unwrap(res)
       if (result?.status === 'ERROR') throw new Error(result.errorMessage)
+      // 2026-12-30 (Phase #3) — POS web giờ ĐƯA VÀO HÀNG ĐỢI (không phát hành
+      // ngay); BE trả { queued:true }. Bỏ bước gửi CQT (pool tự gửi CQT).
+      if (result?.queued) {
+        setStep('queued')
+        onIssued?.(null)
+        return
+      }
       setIssuedResult(result)
       setStep('issued')
       onIssued?.(result?.invoiceNo)
@@ -365,6 +372,23 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
             </div>
           )}
 
+          {/* ══ queued (Phase #3) — đã đưa vào hàng đợi phát hành ══ */}
+          {step === 'queued' && (
+            <div className="p-5 space-y-4">
+              <div className="flex flex-col items-center py-3">
+                <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center text-3xl mb-3">⏳</div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">Đã đưa vào hàng đợi</h3>
+                <p className="text-gray-400 dark:text-gray-500 text-sm text-center mt-1">
+                  Đơn sẽ tự phát hành theo hàng đợi (chờ ~15 phút, mỗi đơn cách<br />
+                  nhau vài phút) và tự gửi CQT. Không cần thao tác thêm.
+                </p>
+              </div>
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-sm text-amber-700 dark:text-amber-300">
+                Xem thứ tự &amp; thời gian phát hành ở nút <b>“⏳ Hàng đợi phát hành”</b> trên thanh công cụ. Danh sách tự cập nhật realtime khi đơn được phát hành.
+              </div>
+            </div>
+          )}
+
           {/* ══ cqt sending ══ */}
           {step === 'cqt' && (
             <div className="flex-1 flex flex-col items-center justify-center gap-4">
@@ -443,6 +467,14 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
             <button onClick={onClose}
               className="w-full py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-xl font-medium text-sm transition-colors">
               Đóng (gửi CQT sau)
+            </button>
+          </div>
+        )}
+        {step === 'queued' && (
+          <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900">
+            <button onClick={onClose}
+              className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-medium text-sm transition-colors">
+              Xong
             </button>
           </div>
         )}

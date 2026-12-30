@@ -6,6 +6,7 @@ import InvoiceModal from '../../components/InvoiceModal'
 import InvoiceInfoModal from '../../components/InvoiceInfoModal'
 import InvoicePreviewModal from '../../components/InvoicePreviewModal'
 import SendInvoiceMail from '../../components/SendInvoiceMail'
+import IssuePoolButton from '../../components/IssuePoolButton'
 import { getSaleInvoiceOrders, getSaleOrderTypes, sendSaleInvoiceMail, reconcileSaleInvoices } from '../../services/api'
 import { fmtCurrency, fmtDateTime, todayVN, labelPayment } from '../../utils/format'
 
@@ -235,6 +236,9 @@ export default function SaleOrdersTab({ pageState, showToast }) {
           )}
 
           <DateRangePicker fromDate={fromDate} toDate={toDate} onChange={handleRangeChange} />
+
+          {/* 2026-12-30 (Phase #3) — hàng đợi phát hành dùng chung POS + sỉ/lẻ */}
+          <IssuePoolButton showToast={showToast} />
 
           <button onClick={handleSync} disabled={syncing}
             title="Đồng bộ hóa đơn đã phát hành từ Viettel (cho đơn đã có transactionUuid)"

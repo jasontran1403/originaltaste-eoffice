@@ -175,6 +175,15 @@ export const issueBusinessInvoice = (orderCode, buyerInfo) => api.post(`/api/pos
 export const previewInvoice = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/preview/${orderCode}`, buyerInfo ?? {})
 export const sendInvoiceToCqt = orderCode => api.post(`/api/pos/einvoice/${orderCode}/send-cqt`, {})
 
+// 2026-12-30 (Phase #3) — Pool phát hành dùng chung POS + sỉ/lẻ.
+export const getIssuePool = () => api.get('/api/pos/einvoice/issue-pool')
+// Base URL dùng cho WebSocket (SockJS) ở component pool.
+export const WS_BASE = BASE
+
+// 2026-12-30 (Phase #4) — Xóa đơn đã đồng bộ (CHỈ POS). BE chặn nếu đã phát hành.
+export const deleteSyncedOrder = orderCode =>
+  api.delete(`/api/pos/einvoice/synced-order/${orderCode}`)
+
 // ─── Hóa đơn tặng (gift invoice) cho đơn POS ───
 export const previewGiftInvoice = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/gift/preview/${orderCode}`, buyerInfo ?? {})
 export const issueGiftInvoice   = (orderCode, buyerInfo = null) => api.post(`/api/pos/einvoice/gift/issue/${orderCode}`,   buyerInfo ?? {})

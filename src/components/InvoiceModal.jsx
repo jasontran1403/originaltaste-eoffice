@@ -88,6 +88,14 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
       const res = await api.issue(order.orderCode, getBuyerInfo())
       const result = unwrap(res)
       if (result?.status === 'ERROR') throw new Error(result.errorMessage)
+      // 2026-12-30 (Phase #3) — POS/sỉ-lẻ giờ ĐƯA VÀO HÀNG ĐỢI (không phát
+      // hành ngay). BE trả { queued:true }. Hiện màn "đã vào hàng đợi" và
+      // KHÔNG còn bước gửi CQT (pool tự gửi CQT sau khi phát hành).
+      if (result?.queued) {
+        setStep('queued')
+        onIssued?.(null)
+        return
+      }
       setIssuedResult(result)
       setStep('issued')
       onIssued?.(result?.invoiceNo)
@@ -272,6 +280,23 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
             </div>
           )}
 
+          {/* ══ Queued (Phase #3) — đã đưa vào hàng đợi phát hành ══ */}
+          {step === 'queued' && (
+            <div className="p-5 space-y-4">
+              <div className="flex flex-col items-center py-3">
+                <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center text-3xl mb-3">⏳</div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">Đã đưa vào hàng đợi</h3>
+                <p className="text-gray-400 dark:text-gray-500 text-sm text-center mt-1">
+                  Đơn sẽ được phát hành tự động theo hàng đợi (chờ ~15 phút,<br />
+                  mỗi đơn cách nhau vài phút). Phát hành xong sẽ tự gửi CQT.
+                </p>
+              </div>
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-sm text-amber-700 dark:text-amber-300">
+                Bạn có thể bấm <b>“⏳ Hàng đợi phát hành”</b> ở thanh công cụ để xem thứ tự và thời gian phát hành dự kiến. Danh sách tự cập nhật khi đơn được phát hành.
+              </div>
+            </div>
+          )}
+
           {/* ══ CQT Sending ══ */}
           {step === 'cqt_sending' && (
             <div className="flex-1 flex flex-col items-center justify-center gap-4">
@@ -340,6 +365,14 @@ export default function InvoiceModal({ order, onClose, onIssued, source = 'pos' 
           <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900">
             <button onClick={onClose}
               className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-medium text-sm transition-colors">
+              Xong
+            </button>
+          </div>
+        )}
+        {step === 'queued' && (
+          <div className="shrink-0 px-5 py-4 border-t bg-gray-50 dark:bg-gray-900">
+            <button onClick={onClose}
+              className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-medium text-sm transition-colors">
               Xong
             </button>
           </div>

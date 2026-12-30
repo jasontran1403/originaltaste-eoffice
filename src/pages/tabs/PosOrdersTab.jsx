@@ -4,10 +4,11 @@ import InvoiceDetailBadge from '../../components/InvoiceDetailBadge'
 import Pagination from '../../components/Pagination'
 import InvoiceModal from '../../components/InvoiceModal'
 import PosStoreInvoiceModal from '../../components/PosStoreInvoiceModal'
+import IssuePoolButton from '../../components/IssuePoolButton'
 import PosOrderDetailModal from '../../components/PosOrderDetailModal'
 import InvoicePreviewModal from '../../components/InvoicePreviewModal'
 import SendInvoiceMail from '../../components/SendInvoiceMail'
-import { getInvoiceOrders, getStores, exportPosOrders } from '../../services/api'
+import { getInvoiceOrders, getStores, exportPosOrders, deleteSyncedOrder } from '../../services/api'
 import { fmtCurrency, fmtDateTime, todayVN, labelPayment, labelOrderSource, orderSourceBadge } from '../../utils/format'
 
 const PAGE_SIZE = 50
@@ -63,6 +64,9 @@ export default function PosOrdersTab({ pageState, showToast }) {
   const [preview, setPreview] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [exporting, setExporting] = useState(false)
+  // 2026-12-30 (Phase #4) — xóa đơn đã đồng bộ
+  const [deleteModal, setDeleteModal] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!get('posStore', '')) patch({ posStore: POS_DEFAULT_STORE_ID })
@@ -100,6 +104,38 @@ export default function PosOrdersTab({ pageState, showToast }) {
   const storeLabel = stores.find(s => String(s.id) === String(storeId))?.name || `#${storeId}`
 
   const onIssued = invoiceNo => { showToast(`✅ Phát hành OK — ${invoiceNo}`); setRefreshKey(k => k + 1) }
+
+  // 2026-12-30 (Phase #4) — Xóa đơn đã đồng bộ (chỉ POS).
+  // Đã phát hành → báo toast ngay, không mở modal. Chưa phát hành / đang chờ
+  // queue → mở confirm modal, xác nhận thì gọi BE (BE cũng tự chặn nếu đã HĐ).
+  const handleDeleteClick = o => {
+    if (isIssued(o)) {
+      showToast('❌ Đơn đã phát hành hóa đơn — không thể xóa', false)
+      return
+    }
+    setDeleteModal(o)
+  }
+
+  const confirmDelete = async () => {
+    const o = deleteModal
+    if (!o) return
+    setDeleting(true)
+    try {
+      const res = await deleteSyncedOrder(o.orderCode)
+      const env = res?.data
+      if (env && typeof env.code === 'number' && !(env.code >= 900 && env.code < 1000)) {
+        throw new Error(env.message || 'Xóa thất bại')
+      }
+      const n = env?.data?.removedFromQueue || 0
+      showToast(`🗑️ Đã xóa đơn ${o.orderCode}${n > 0 ? ` (bỏ ${n} khỏi hàng đợi)` : ''}`)
+      setDeleteModal(null)
+      setRefreshKey(k => k + 1)
+    } catch (e) {
+      showToast('Lỗi xóa đơn: ' + (e.response?.data?.message || e.message), false)
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const handleExport = async () => {
     if (exporting) return
@@ -213,6 +249,19 @@ export default function PosOrdersTab({ pageState, showToast }) {
           )}
         </div>
       )}
+
+      {/* 2026-12-30 (Phase #4) — Xóa đơn đã đồng bộ. Đã phát hành → bấm báo toast. */}
+      <button
+        onClick={() => handleDeleteClick(o)}
+        title={isIssued(o)
+          ? 'Đơn đã phát hành hóa đơn — không thể xóa'
+          : 'Xóa đơn đã đồng bộ (gỡ khỏi hàng đợi nếu đang chờ)'}
+        className={`mt-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md text-left transition-colors
+          ${isIssued(o)
+            ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
+            : 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100'}`}>
+        🗑️ Xóa đơn
+      </button>
     </div>
   )
 
@@ -242,6 +291,9 @@ export default function PosOrdersTab({ pageState, showToast }) {
               <option key={s.id} value={s.id}>🏪 {s.name}</option>
             ))}
           </select>
+
+          {/* 2026-12-30 (Phase #3) — hàng đợi phát hành dùng chung POS + sỉ/lẻ */}
+          <IssuePoolButton showToast={showToast} />
 
           <DateRangePicker fromDate={fromDate} toDate={toDate} onChange={handleRangeChange} />
 
@@ -439,6 +491,35 @@ export default function PosOrdersTab({ pageState, showToast }) {
           onClose={() => setModal(null)}
           onIssued={invoiceNo => { setModal(null); onIssued(invoiceNo) }}
         />
+      )}
+
+      {/* 2026-12-30 (Phase #4) — Confirm xóa đơn đã đồng bộ */}
+      {deleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+             onClick={() => !deleting && setDeleteModal(null)}>
+          <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden"
+               onClick={e => e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
+              <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Xóa đơn đã đồng bộ?</h3>
+            </div>
+            <div className="px-5 py-4 space-y-3 text-sm text-gray-600 dark:text-gray-300">
+              <p>Bạn chắc chắn muốn xóa đơn <b className="font-mono text-gray-900 dark:text-gray-100">{deleteModal.orderCode}</b>?</p>
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                Nếu đơn đang chờ trong hàng đợi, nó sẽ bị gỡ khỏi hàng đợi phát hành. Đơn đã phát hành hóa đơn thì không thể xóa.
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-gray-100 dark:border-gray-800 flex gap-3">
+              <button onClick={() => setDeleteModal(null)} disabled={deleting}
+                className="flex-1 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-medium text-sm transition-colors disabled:opacity-50">
+                Hủy
+              </button>
+              <button onClick={confirmDelete} disabled={deleting}
+                className="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                {deleting ? 'Đang xóa…' : '🗑️ Xóa đơn'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

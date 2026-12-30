@@ -97,12 +97,15 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
         : await issueRetailInvoice(order.orderCode, body)
       const result = unwrap(res)
       if (result?.status === 'ERROR') throw new Error(result.errorMessage)
-      // 2026-12-30 (Phase #3) — POS web giờ ĐƯA VÀO HÀNG ĐỢI (không phát hành
-      // ngay); BE trả { queued:true }. Bỏ bước gửi CQT (pool tự gửi CQT).
+      // Phase #19 — Bấm phát hành = PHÁT HÀNH NGAY. BE trả { issued:true,
+      // invoiceNo }. (Nhánh queued cũ giữ lại phòng tương thích ngược.)
       if (result?.queued) {
         setStep('queued')
         onIssued?.(null)
         return
+      }
+      if (!result?.invoiceNo) {
+        throw new Error('Phát hành hóa đơn thất bại, vui lòng thử lại.')
       }
       setIssuedResult(result)
       setStep('issued')

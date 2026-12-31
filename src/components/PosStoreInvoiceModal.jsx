@@ -170,7 +170,7 @@ export default function PosStoreInvoiceModal({ order, onClose, onIssued }) {
             <div className="p-5 space-y-4">
               <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 rounded-xl p-4 text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
                 Mỗi cửa hàng đã được cấu hình riêng 1 ký hiệu hóa đơn trên vinvoice.viettel.vn
-                (vd <code className="font-mono">C26MOA</code>, <code className="font-mono">C26MOB</code>),
+                (vd <code className="font-mono">C27MOA</code>, <code className="font-mono">C27MOB</code>),
                 bind sẵn với địa điểm kinh doanh. Chọn cửa hàng tương ứng rồi bấm
                 <b> Tạo nháp</b> để Viettel render hóa đơn đúng địa điểm.
               </div>
